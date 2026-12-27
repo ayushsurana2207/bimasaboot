@@ -14,11 +14,11 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.45 Mukta,'Mukta Malar',sans-serif}
-main{max-width:480px;min-height:100dvh;margin:auto;display:flex;flex-direction:column}
+main{max-width:640px;min-height:100dvh;margin:auto;display:flex;flex-direction:column}
 .body{flex:1;padding:24px 24px 16px;display:flex;flex-direction:column;gap:22px}
-.foot{position:sticky;bottom:0;padding:12px 24px max(20px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 14px)}
+.foot{position:sticky;bottom:0;z-index:1;margin:auto -24px -16px;padding:12px 24px max(20px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 14px)}
 h1,h2,.brand,.amt{font-family:'Baloo 2',sans-serif;font-weight:700;margin:0;line-height:1.08;text-wrap:balance}
-h1{font-size:34px}h1.big{font-size:41px;line-height:1.04;letter-spacing:-.5px;margin-top:10px}h2{font-size:24px}.brand{font-size:22px}
+h1{font-size:clamp(28px,8.7vw,38px)}h1.big{font-size:clamp(34px,10.5vw,52px);line-height:1.04;letter-spacing:-.5px;margin-top:10px}h2{font-size:24px}.brand{font-size:22px}
 p{margin:0}.soft{color:var(--soft);font-size:15px}a{color:var(--blue)}
 button{font:inherit;color:inherit;cursor:pointer;transition:transform .15s}button:active{transform:scale(.97)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -48,7 +48,7 @@ button{font:inherit;color:inherit;cursor:pointer;transition:transform .15s}butto
 .sheet .scan{position:absolute;left:0;right:0;top:96%;height:3px;background:var(--blue);animation:scan 1.5s ease-in-out infinite alternate}
 .bill{display:flex;flex-direction:column;gap:5px}
 .bill>div{padding:14px 20px;display:flex;align-items:center;justify-content:space-between;font-weight:500;transition:height .25s}
-.amt{font-size:32px}.pays{background:var(--blue);color:#fff;animation:top .7s ease-out}
+.amt{font-size:clamp(25px,8.2vw,32px);white-space:nowrap}.pays{background:var(--blue);color:#fff;animation:top .7s ease-out}
 .you{background:var(--gold);transform:rotate(-1.2deg);transform-origin:left top;animation:tear .8s cubic-bezier(.3,.7,.3,1)}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--blue);cursor:pointer}
 .proof{background:#fff;padding:16px;border-radius:4px;display:flex;flex-direction:column;gap:10px}
@@ -60,6 +60,21 @@ ul{margin:-8px 0 0;padding-left:20px;display:grid;gap:6px}
 @keyframes mark{from{transform:scaleX(0)}}@keyframes top{from{transform:translateY(5px)}}
 @keyframes tear{0%{transform:translateY(-5px)}60%{transform:translateY(6px) rotate(-2.4deg)}}
 @keyframes scan{from{top:2%}}@keyframes page{from{transform:translateX(46px) rotate(5deg)}}@keyframes wave{from{transform:scaleY(.35)}}
+.lead,.form,.summary,.evidence{display:flex;flex-direction:column;gap:22px;min-width:0}.form{flex:1}.demo{display:none}
+.result .body{padding-bottom:110px}.result .foot{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto}
+@media (max-width:359px){.body{padding-inline:16px}.foot{margin-inline:-16px;padding-inline:16px}.ask,.card{padding-inline:14px}.wave i:nth-child(3n){display:none}}
+@media (max-height:480px){.foot,.result .foot{position:static;margin:0;padding:4px 0 0;background:none}.result .body{padding-bottom:16px}}
+@media (min-width:900px){
+main{max-width:1160px}.body{padding:40px 48px}
+.home .body,.result .body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:72px;align-content:center;align-items:start}
+.home .body{align-items:center}.result .body{align-content:start;padding-bottom:56px}
+.home h1.big{font-size:clamp(52px,5.4vw,68px)}.demo{display:block;max-width:440px}.demo p{margin-top:16px}
+.summary{position:sticky;top:40px}
+.details .body,.share .body{width:100%;max-width:640px;margin:auto;flex:none}
+.foot,.result .foot{position:static;margin:0;padding:0;background:none;max-width:none}
+.sheet{width:290px;height:410px}
+}
+@media (min-width:900px) and (hover:hover){.cta:hover{background:#1A2F96}.opt:hover,.file:hover{border-color:#7F90C9}.opt[aria-pressed=true]:hover{border-color:var(--blue)}.link:hover{text-decoration:underline}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -94,10 +109,15 @@ async function api(path, body) {
   return data;
 }
 
+const teeth = Array.from({ length: 25 }, (_, i) => [`${((100 * i) / 24).toFixed(2)}%`, i % 2 ? '8px' : '0px']);
+const UP = `polygon(${teeth.map((t) => t.join(' ')).join()},100% 100%,0 100%)`;
+const DOWN = `polygon(0 0,100% 0,${[...teeth].reverse().map((t) => `${t[0]} calc(100% - 8px + ${t[1]})`).join()})`;
+
 const views = {
-  home: () => `<div class="body">
+  home: () => `<div class="body"><div class="lead">
     <div class="brand">BimaSaboot</div>
     <h1 class="big">Know what you’ll pay before the hospital bill</h1>
+    <div class="demo"><div class="bill"><div class="pays" style="height:144px;clip-path:${DOWN}"><span>Policy pays about</span><span class="amt">₹38,000</span></div><div class="you" style="height:83px;clip-path:${UP}"><span>You pay about</span><span class="amt">₹22,000</span></div></div><p class="soft">A ₹60,000 cataract quote under Aditya Birla’s Arogya Sanjeevani policy with ₹5 lakh cover, after the waiting period.</p></div></div><div class="form">
     <div class="ask" id="askbox"><label for="ask"><b>What is the treatment, and what’s the quote?</b></label>
       <textarea id="ask" rows="3" maxlength="500">${esc(s.text)}</textarea>
       <div class="row"><span class="soft" id="mic-hint" aria-live="polite">Type or speak, in any language</span>
@@ -109,7 +129,7 @@ const views = {
       ${SAMPLES.map(([k, n]) => opt('source', k, n)).join('')}
     </div>${err()}
     <p class="soft">Works for cataract surgery today. We don’t save uploads to disk. Sarvam AI, which reads them, keeps documents for 8 days.</p>
-    </div><div class="foot"><button class="cta" data-act="check">Check my cover</button></div>`,
+    <div class="foot"><button class="cta" data-act="check">Check my cover</button></div></div></div>`,
 
   read: () => `<div class="body read"><h1>Reading your policy</h1><div class="sheet"><div class="under"></div><div class="top" id="page"><div style="padding-top:34px;display:grid;gap:11px">${'<div class="ln"></div>'.repeat(15)}</div><div class="scan"></div></div></div>
     <p id="status" aria-live="polite">Finding the cataract, waiting period and co-pay clauses</p></div>`,
@@ -121,18 +141,18 @@ const views = {
     ${p.wait ? `<fieldset><legend class="q">How long has the patient had this policy without a break?</legend><div class="opts">${opt('waited', true, `${p.wait.months} months or more`)}${opt('waited', false, `Less than ${p.wait.months} months`)}</div></fieldset>` : ''}
     <fieldset><legend class="q">What is the sum insured?</legend><div class="opts three">${sums.map((n) => opt('sum', n, lakh(n))).join('')}</div><div class="soft">It’s on the policy schedule, the page with the patient’s name.</div></fieldset>
     ${p.copay.who === 'some' ? `<fieldset><legend class="q">Does the ${p.copay.pct}% co-pay apply to the patient?</legend><div class="soft">The policy says it’s for: “${esc(p.copay.text || 'some people')}”</div><div class="opts">${opt('copayApplies', true, 'Yes, or not sure')}${opt('copayApplies', false, 'No')}</div></fieldset>` : ''}
-    ${err()}</div><div class="foot"><button class="cta" data-act="answer">Show my answer</button></div>`;
+    ${err()}<div class="foot"><button class="cta" data-act="answer">Show my answer</button></div></div>`;
   },
 
   result: () => {
     const p = s.policy, e = estimate(p, s);
-    return `<div class="body">${back('details')}<div aria-live="polite" style="display:grid;gap:6px"><h1 id="verdict"></h1><p id="why"></p></div>
+    return `<div class="body"><div class="summary">${back('details')}<div aria-live="polite" style="display:grid;gap:6px"><h1 id="verdict"></h1><p id="why"></p></div>
     ${e.state === 'unknown' ? '' : `<div class="bill" id="bill"></div>
-    <div><div class="row"><label for="quote">Hospital quote</label><b id="quote-out"></b></div><input type="range" id="quote" min="10000" max="${Math.max(120000, s.quote)}" step="1000" value="${s.quote}"></div>`}
-    <h2>The proof in your policy</h2><div id="proofs" style="display:grid;gap:14px"></div>
+    <div><div class="row"><label for="quote">Hospital quote</label><b id="quote-out"></b></div><input type="range" id="quote" min="10000" max="${Math.max(120000, s.quote)}" step="1000" value="${s.quote}"></div><div class="foot"><button class="cta" data-go="share">Explain it to my family</button></div>`}</div>
+    <div class="evidence"><h2>The proof in your policy</h2><div id="proofs" style="display:grid;gap:14px"></div>
     <h2>Ask before you book</h2><ul id="asks"></ul>
     <p class="soft">This is an estimate from the policy wording. Your insurer makes the final decision. In an emergency, get treatment first.${p.source ? ` <a href="${esc(p.source)}" target="_blank" rel="noopener">Open the full policy</a>` : ''}</p>
-    </div>${e.state === 'unknown' ? '' : '<div class="foot"><button class="cta" data-go="share">Explain it to my family</button></div>'}`;
+    </div></div>`;
   },
 
   share: () => {
@@ -140,12 +160,12 @@ const views = {
     return `<div class="body">${back('result')}<h1>Send it in their language</h1><div class="opts three" role="group" aria-label="Language">${opt('lang', 'hi-IN', 'हिन्दी')}${opt('lang', 'ta-IN', 'தமிழ்')}${opt('lang', 'en-IN', 'English')}</div>
     <div class="card" id="card"><div class="row"><button class="round" data-act="play" aria-label="Play voice note"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="play-icon" d="M7 4l13 8-13 8z"/></svg></button>${wave}</div>
     <p id="msg" lang="${s.lang}"></p><div class="split" aria-hidden="true"><i style="width:${(100 * e.pays) / s.quote}%"></i><i></i></div></div>
-    <p class="soft" id="voice-note" aria-live="polite"></p>${err()}</div><div class="foot"><button class="cta" data-act="share">Share</button></div>`;
+    <p class="soft" id="voice-note" aria-live="polite"></p>${err()}<div class="foot"><button class="cta" data-act="share">Share</button></div></div>`;
   },
 };
 
 function show(screen) {
-  s.screen = screen; stop();
+  s.screen = screen; stop(); app.className = screen;
   app.innerHTML = views[screen]();
   scrollTo(0, 0);
   if (screen === 'result') paint(true);
@@ -154,10 +174,6 @@ function show(screen) {
   if (h && screen !== 'home') { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); }
 }
 function fail(e) { s.error = e.message || String(e); const el = app.querySelector('.err'); if (el) { el.textContent = s.error; el.hidden = false; el.scrollIntoView({ block: 'center' }); } }
-
-const teeth = Array.from({ length: 25 }, (_, i) => [`${((100 * i) / 24).toFixed(2)}%`, i % 2 ? '8px' : '0px']);
-const UP = `polygon(${teeth.map((t) => t.join(' ')).join()},100% 100%,0 100%)`;
-const DOWN = `polygon(0 0,100% 0,${[...teeth].reverse().map((t) => `${t[0]} calc(100% - 8px + ${t[1]})`).join()})`;
 
 function paint(first) {
   const p = s.policy, e = estimate(p, s), $ = (id) => document.getElementById(id);
