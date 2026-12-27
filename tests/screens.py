@@ -18,14 +18,14 @@ def run(job):
         pg.on("pageerror", lambda e: found.append(("js", str(e))))
         def look(name):
             pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(250)
-            found.extend((name, x) for x in pg.evaluate(FIND)); pg.screenshot(path=f"{out}/{w}_{kind}_{name}.png", full_page=w > 800 or name == "result")
-        pg.goto(base); pg.get_by_role("button", name=kind, exact=True).click(); look("home")
-        pg.get_by_role("button", name="Family Health Optima").click(); pg.get_by_role("button", name="Check my cover").click()
+            found.extend((name, x) for x in pg.evaluate(FIND)); pg.screenshot(path=f"{out}/{w}_{kind}_{name}.png", full_page=w > 800 or name in ("result", "home"))
+        pg.goto(base); pg.locator("#eg").select_option({"Cataract": "cataract", "Knee": "knee", "Delivery": "maternity"}[kind]); look("home")
+        pg.get_by_role("button", name="Family Health Optima").click()
         if kind != "Delivery":
             pg.get_by_role("button", name="24 months or more").click(); pg.get_by_role("button", name="₹5 lakh", exact=True).click(); pg.get_by_role("button", name="Yes, or not sure").click(); look("details")
             pg.get_by_role("button", name="Show my answer").click()
         if kind == "Knee": pg.locator("#rent").fill("10000")
-        pg.wait_for_selector("#compare table"); look("result")
+        pg.wait_for_selector("#compare table"); assert "not your policy" in pg.locator(".from").inner_text(); look("result")
         pg.get_by_role("button", name="Explain it").click(); pg.get_by_role("button", name="தமிழ்").click(); pg.wait_for_function("document.getElementById('msg').textContent.length > 40"); look("share"); b.close()
     return job, found
 with ThreadPoolExecutor(4) as ex:

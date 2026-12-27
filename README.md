@@ -2,11 +2,11 @@
 
 **Know what you'll pay before the hospital bill.** Upload an Indian health insurance policy, say what the hospital quoted, and see what the policy pays, what you pay, and the exact words on the page that prove it. Then send it to your family as a voice note in Hindi, Tamil or English.
 
-**[Try it live](https://bimasaboot.onrender.com)**: pick a sample policy, no upload or login needed. The first visit can take a minute while the free server wakes up.
+**[Try it live](https://bimasaboot.onrender.com)**: upload your own policy, or open an example without uploading anything. The first visit can take a minute while the free server wakes up.
 
 It checks cataract surgery, knee replacement, hernia surgery, gallbladder surgery and delivery.
 
-**[Try it live](https://bimasaboot.onrender.com)**: pick a sample policy, no upload or login needed. The first visit can take a minute while the free server wakes up.
+**[Try it live](https://bimasaboot.onrender.com)**: upload your own policy, or open an example without uploading anything. The first visit can take a minute while the free server wakes up.
 
 It works for cataract surgery today.
 
@@ -58,7 +58,7 @@ pip install -r requirements.txt
 SARVAM_API_KEY=your_key uvicorn app.main:app --reload
 ```
 
-Open http://localhost:8000. The sample policies work without uploading anything.
+Open http://localhost:8000. The example policies work without uploading anything.
 
 Tests: `pip install pytest && python -m pytest tests` and `node --test tests/calc.test.mjs`.
 

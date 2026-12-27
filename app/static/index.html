@@ -37,6 +37,9 @@ button{font:inherit;color:inherit;cursor:pointer;transition:transform .15s}butto
 .three .opt{text-align:center;font-weight:700;padding:8px 4px}
 .opt[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
 .q{font-weight:700;font-size:19px;line-height:1.3}fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}legend{padding:0;margin-bottom:10px}
+.own,.sample{display:flex;flex-direction:column;gap:16px}.sample{border-top:2px dashed #7F90C9;padding-top:26px;gap:10px}.sample h2{margin-bottom:6px}
+select{height:58px;width:100%;border:2px solid #fff;border-radius:16px;background:#fff;padding:0 12px;font:inherit;font-size:18px;color:inherit;margin-bottom:8px}.ask textarea::placeholder{color:#5A648C}
+.tag{background:var(--mark);font-weight:700;padding:3px 10px;border-radius:4px}.from{padding:10px 14px;border-radius:4px;display:flex;align-items:center;justify-content:space-between;gap:12px;line-height:1.35}.from.eg{background:var(--mark)}.from.mine{background:#fff}.from .link{color:var(--ink);text-decoration:underline;flex-shrink:0}.from span{min-width:0;overflow-wrap:anywhere}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-height:44px;padding:0 14px;border:0;border-radius:22px;background:var(--bg);font-weight:500;font-size:16px}
 table{width:100%;border-collapse:collapse;background:#fff}caption{text-align:left;padding-bottom:10px}th,td{padding:12px 10px;text-align:right;vertical-align:top}th:first-child{text-align:left;font-weight:500}thead th{font-size:15px;color:var(--soft);font-weight:400}tbody tr{border-top:1px solid #DCE4F5}td{font-weight:700;white-space:nowrap}td small{display:block;white-space:normal;font-weight:400;color:var(--soft)}
 .file{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 16px;border:2px dashed #7F90C9;border-radius:16px;font-weight:700;cursor:pointer}
@@ -95,8 +98,7 @@ const TREATMENTS = {
   gallbladder: ['Gallbladder', 'gallbladder surgery', 'My wife needs gallbladder surgery. The hospital quoted ₹1,00,000.', 100000],
   maternity: ['Delivery', 'delivery', 'My sister is having a caesarean. The hospital quoted ₹1,20,000.', 120000],
 };
-const EXAMPLES = Object.fromEntries(Object.entries(TREATMENTS).map(([k, t]) => [t[2], { treatment: k, quote_rupees: t[3] }]));
-const s = { screen: 'home', text: TREATMENTS.cataract[2], treatment: 'cataract', rent: 5000, nights: 2, source: null, policy: null, quote: null, sum: null, waited: null, copayApplies: null, lang: 'hi-IN', error: '' };
+const s = { screen: 'home', text: '', example: false, exampleTreatment: 'knee', treatment: 'cataract', rent: 5000, nights: 2, source: null, policy: null, quote: null, sum: null, waited: null, copayApplies: null, lang: 'hi-IN', error: '' };
 const app = document.getElementById('app');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -107,6 +109,8 @@ const back = (to) => BACK.replace('BACK', to);
 const wave = '<div class="wave" aria-hidden="true">' + [14, 26, 38, 22, 32, 42, 18, 28, 36, 16, 30, 40, 24, 34, 20, 38, 28, 16].map((h, i) => `<i style="height:${h}px;animation-delay:${(i % 7) * 0.07}s"></i>`).join('') + '</div>';
 const opt = (key, val, label) => `<button class="opt" data-set="${key}" data-val="${esc(JSON.stringify(val))}" aria-pressed="${s[key] === val}">${esc(label)}</button>`;
 const err = () => `<div class="err" role="alert" ${s.error ? '' : 'hidden'}>${esc(s.error)}</div>`;
+// Every screen after the first says whose policy this is.
+const from = () => s.example ? `<div class="from eg"><span><b>Example, not your policy.</b> ${esc(s.policy.name)}</span><button class="link" data-go="home">Check mine</button></div>` : `<div class="from mine"><span><b>From your policy:</b> ${esc(s.policy.name)}</span></div>`;
 const lakh = (n) => `₹${n / 100000} lakh`;
 
 async function api(path, body) {
@@ -127,29 +131,30 @@ const views = {
   home: () => `<div class="body"><div class="lead">
     <div class="brand">BimaSaboot</div>
     <h1 class="big">Know what you’ll pay before the hospital bill</h1>
-    <div class="demo"><div class="bill"><div class="pays" style="height:144px;clip-path:${DOWN}"><span>Policy pays about</span><span class="amt">₹38,000</span></div><div class="you" style="height:83px;clip-path:${UP}"><span>You pay about</span><span class="amt">₹22,000</span></div></div><p class="soft">A ₹60,000 cataract quote under Aditya Birla’s Arogya Sanjeevani policy with ₹5 lakh cover, after the waiting period.</p></div></div><div class="form">
-    <div class="ask" id="askbox"><label for="ask"><b>What is the treatment, and what’s the quote?</b></label>
-      <textarea id="ask" rows="3" maxlength="500">${esc(s.text)}</textarea>
-      <div class="chips" role="group" aria-label="Start with an example">${Object.entries(TREATMENTS).map(([k, t]) => `<button class="chip" data-example="${k}">${t[0]}</button>`).join('')}</div>
-      <div class="row"><span class="soft" id="mic-hint" aria-live="polite">Type or speak, in any language</span>
+    <div class="demo"><p style="margin:0 0 12px"><span class="tag">Example</span></p><div class="bill"><div class="pays" style="height:144px;clip-path:${DOWN}"><span>Policy pays about</span><span class="amt">₹38,000</span></div><div class="you" style="height:83px;clip-path:${UP}"><span>You pay about</span><span class="amt">₹22,000</span></div></div><p class="soft">A ₹60,000 cataract quote under Aditya Birla’s Arogya Sanjeevani policy with ₹5 lakh cover, after the waiting period.</p></div></div><div class="form">
+    <section class="own"><h2>Check your own policy</h2>
+    <div class="ask"><label for="ask"><b>What treatment do you need, and what did the hospital quote?</b></label>
+      <textarea id="ask" rows="2" maxlength="500" placeholder="Type or tap the mic to speak">${esc(s.text)}</textarea>
+      <div class="chips" role="group" aria-label="Treatments we can check">${Object.entries(TREATMENTS).map(([k, t]) => `<button class="chip" data-start="${k}">${t[0]}</button>`).join('')}</div>
+      <div class="row"><span class="soft" id="mic-hint" aria-live="polite">Any language works</span>
       <button class="round" data-act="mic" aria-label="Speak your question"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
     </div>
-    <div class="opts" role="group" aria-label="Your policy"><div class="q">Which policy?</div>
-      <label class="file"><input type="file" id="file" accept="application/pdf,.pdf"><span>${s.source instanceof File ? esc(s.source.name) : 'Upload your policy PDF'}</span></label>
-      <div class="soft">Or try a real one:</div>
-      ${SAMPLES.map(([k, n]) => opt('source', k, n)).join('')}
-    </div>${err()}
-    <p class="soft">Checks these five treatments for now. We don’t save uploads to disk. Sarvam AI, which reads them, keeps documents for 8 days.</p>
-    <div class="foot"><button class="cta" data-act="check">Check my cover</button></div></div></div>`,
+    <label class="file"><input type="file" id="file" accept="application/pdf,.pdf"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span>${s.source ? esc(s.source.name) : 'Upload your policy PDF'}</span></label>${err()}
+    <button class="cta" data-act="check">Check my policy</button>
+    <p class="soft">We don’t save uploads to disk. Sarvam AI, which reads them, keeps documents for 8 days.</p></section>
+    <section class="sample"><h2>No policy with you? See an example</h2>
+    <label for="eg">Example quote</label><select id="eg">${Object.entries(TREATMENTS).map(([k, t]) => `<option value="${k}" ${k === s.exampleTreatment ? 'selected' : ''}>${t[1][0].toUpperCase() + t[1].slice(1)}, ${inr(t[3])}</option>`).join('')}</select>
+    <div id="eg-label">Pick a real policy to test it on</div>
+    <div class="opts" role="group" aria-labelledby="eg-label">${SAMPLES.map(([k, n]) => `<button class="opt" data-sample="${k}">${esc(n)}</button>`).join('')}</div></section></div></div>`,
 
-  read: () => `<div class="body read"><h1>Reading your policy</h1><div class="sheet"><div class="under"></div><div class="top" id="page"><div style="padding-top:34px;display:grid;gap:11px">${'<div class="ln"></div>'.repeat(15)}</div><div class="scan"></div></div></div>
+  read: () => `<div class="body read"><h1>${s.example ? 'Opening the example policy' : 'Reading your policy'}</h1><div class="sheet"><div class="under"></div><div class="top" id="page"><div style="padding-top:34px;display:grid;gap:11px">${'<div class="ln"></div>'.repeat(15)}</div><div class="scan"></div></div></div>
     <p id="status" aria-live="polite">Finding limits, waiting periods, room rent and co-pay</p></div>`,
 
   details: () => {
     const p = s.policy, wait = p.waits[s.treatment], bands = (p.limits[s.treatment] ?? p.limits.cataract ?? p.room)?.bands ?? [],
       sums = bands.length ? bands.map((b) => b.sum) : [100000, 200000, 300000, 500000, 1000000];
-    if (s.treatment === 'maternity') return `<div class="body">${back('home')}<h1>What did the hospital quote?</h1><label class="q" for="quote-in">Amount in rupees</label><input class="num" id="quote-in" inputmode="numeric" placeholder="1,20,000">${err()}<div class="foot"><button class="cta" data-act="answer">Show my answer</button></div></div>`;
-    return `<div class="body">${back('home')}<h1>A few details change the answer</h1>
+    if (s.treatment === 'maternity') return `<div class="body">${back('home')}${from()}<h1>What did the hospital quote?</h1><label class="q" for="quote-in">Amount in rupees</label><input class="num" id="quote-in" inputmode="numeric" placeholder="1,20,000">${err()}<div class="foot"><button class="cta" data-act="answer">Show my answer</button></div></div>`;
+    return `<div class="body">${back('home')}${from()}<h1>${s.example ? 'Now try different details' : 'A few details change the answer'}</h1>
     ${s.quote ? '' : `<label class="q" for="quote-in">What did the hospital quote, in rupees?</label><input class="num" id="quote-in" inputmode="numeric" placeholder="60,000">`}
     ${wait ? `<fieldset><legend class="q">How long has the patient had this policy without a break?</legend><div class="opts">${opt('waited', true, `${wait.months} months or more`)}${opt('waited', false, `Less than ${wait.months} months`)}</div></fieldset>` : ''}
     <fieldset><legend class="q">What is the sum insured?</legend><div class="opts three">${sums.map((n) => opt('sum', n, lakh(n))).join('')}</div><div class="soft">It’s on the policy schedule, the page with the patient’s name.</div></fieldset>
@@ -160,11 +165,11 @@ const views = {
   result: () => {
     const p = s.policy, e = estimate(p, s);
     const inpatient = !['cataract', 'maternity'].includes(s.treatment) && !['waiting', 'unknown'].includes(e.state);
-    return `<div class="body"><div class="summary">${back(s.treatment === 'maternity' ? 'home' : 'details')}<div aria-live="polite" style="display:grid;gap:6px"><h1 id="verdict"></h1><p id="why"></p></div>
+    return `<div class="body"><div class="summary">${back(s.treatment === 'maternity' ? 'home' : 'details')}${from()}<div aria-live="polite" style="display:grid;gap:6px"><h1 id="verdict"></h1><p id="why"></p></div>
     ${e.state === 'unknown' ? '' : `<div class="bill" id="bill"></div>
     <div><div class="row"><label for="quote">Hospital quote</label><b id="quote-out"></b></div><input type="range" id="quote" min="10000" max="${Math.max(120000, Math.min(1000000, s.quote * 2))}" step="1000" value="${s.quote}"></div>
     ${inpatient ? `<div><div class="row"><label for="rent">Room rent a day</label><b id="rent-out"></b></div><input type="range" id="rent" min="1000" max="20000" step="500" value="${s.rent}"><div class="row"><label for="nights">Nights in hospital</label><b id="nights-out"></b></div><input type="range" id="nights" min="1" max="10" value="${s.nights}"><p class="soft" id="room-say"></p></div>` : ''}<div class="foot"><button class="cta" data-go="share">Explain it to my family</button></div>`}</div>
-    <div class="evidence"><h2>The proof in your policy</h2><div id="proofs" style="display:grid;gap:14px"></div>
+    <div class="evidence"><h2>The proof in ${s.example ? 'the example' : 'your'} policy</h2><div id="proofs" style="display:grid;gap:14px"></div>
     <h2>Ask before you book</h2><ul id="asks"></ul><div id="compare"></div>
     <p class="soft">This is an estimate from the policy wording. Your insurer makes the final decision. In an emergency, get treatment first.${p.source ? ` <a href="${esc(p.source)}" target="_blank" rel="noopener">Open the full policy</a>` : ''}</p>
     </div></div>`;
@@ -172,7 +177,7 @@ const views = {
 
   share: () => {
     const e = estimate(s.policy, s);
-    return `<div class="body">${back('result')}<h1>Send it in their language</h1><div class="opts three" role="group" aria-label="Language">${opt('lang', 'hi-IN', 'हिन्दी')}${opt('lang', 'ta-IN', 'தமிழ்')}${opt('lang', 'en-IN', 'English')}</div>
+    return `<div class="body">${back('result')}${from()}<h1>Send it in their language</h1><div class="opts three" role="group" aria-label="Language">${opt('lang', 'hi-IN', 'हिन्दी')}${opt('lang', 'ta-IN', 'தமிழ்')}${opt('lang', 'en-IN', 'English')}</div>
     <div class="card" id="card"><div class="row"><button class="round" data-act="play" aria-label="Play voice note"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="play-icon" d="M7 4l13 8-13 8z"/></svg></button>${wave}</div>
     <p id="msg" lang="${s.lang}"></p><div class="split" aria-hidden="true"><i style="width:${(100 * e.pays) / s.quote}%"></i><i></i></div></div>
     <p class="soft" id="voice-note" aria-live="polite"></p>${err()}<div class="foot"><button class="cta" data-act="share">Share</button></div></div>`;
@@ -277,6 +282,30 @@ async function getVoice() {
 }
 function stop() { if (audio) { audio.pause(); audio = null; } document.getElementById('card')?.classList.remove('on'); document.getElementById('play-icon')?.setAttribute('d', 'M7 4l13 8-13 8z'); }
 
+async function load(sample) {
+    const source = s.source, text = s.text, mine = ++run;
+    show('read');
+    const slow = setTimeout(() => { const el = document.getElementById('status'); if (el) el.textContent = 'Checking each clause. This can take half a minute.'; }, 9000);
+    try {
+      const eg = s.exampleTreatment, asked = sample ? { treatment: eg, quote_rupees: TREATMENTS[eg][3] } : api('ask', { text });
+      const form = new FormData(); if (!sample) form.append('file', source);
+      const reading = !sample ? api('policy', form) : fetch(`/samples/${sample}.json`).then((r) => { if (!r.ok) throw new Error('The sample didn’t load. Try again.'); return r.json(); });
+      const [ask, policy] = await Promise.all([asked, reading]);
+      if (mine !== run) return;
+      if (ask.treatment === 'other') throw new Error('We can check cataract, knee replacement, hernia, gallbladder and delivery for now.');
+      if (ask.treatment === 'unclear') throw new Error('Tell us the treatment, such as cataract surgery or a knee replacement.');
+      if (ask.quote_rupees && (ask.quote_rupees < 1000 || ask.quote_rupees > 1000000)) throw new Error('Enter a quote between ₹1,000 and ₹10,00,000.');
+      Object.assign(s, { policy, treatment: ask.treatment, rent: null, nights: 2, quote: ask.quote_rupees, sum: null, waited: null, copayApplies: null }); voices = {};
+      for (const t of still.matches ? [] : policy.thumbs) {
+        const page = document.getElementById('page'); if (!page || mine !== run) return;
+        const next = page.cloneNode(); next.innerHTML = `<img src="${t.img}" alt=""><div class="scan"></div>`; page.replaceWith(next);
+        document.getElementById('status').textContent = `Found a clause on page ${t.page}`;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      if (mine === run) show(s.treatment === 'maternity' && s.quote ? 'result' : 'details');
+    } catch (e) { if (mine === run) { show('home'); fail(e); } } finally { clearTimeout(slow); }
+  }
+
 const acts = {
   async mic(btn) {
     if (recorder?.state === 'recording') return recorder.stop();
@@ -295,31 +324,11 @@ const acts = {
     const limit = setTimeout(() => recorder.state === 'recording' && recorder.stop(), 25000);
     recorder.start(); hint.textContent = 'Listening. Tap again when you’re done.'; btn.setAttribute('aria-label', 'Stop recording');
   },
-  async check(btn) {
+  check() {
     s.error = '';
-    if (!s.source) return fail('Upload a policy or pick one of the samples.');
     if (s.text.trim().length < 3) return fail('Tell us the treatment and the hospital’s quote.');
-    const source = s.source, text = s.text, mine = ++run;
-    show('read');
-    const slow = setTimeout(() => { const el = document.getElementById('status'); if (el) el.textContent = 'Checking each clause. This can take half a minute.'; }, 9000);
-    try {
-      const asked = EXAMPLES[text] ? Promise.resolve(EXAMPLES[text]) : api('ask', { text });
-      const form = new FormData(); if (source instanceof File) form.append('file', source);
-      const reading = source instanceof File ? api('policy', form) : fetch(`/samples/${source}.json`).then((r) => { if (!r.ok) throw new Error('The sample didn’t load. Try again.'); return r.json(); });
-      const [ask, policy] = await Promise.all([asked, reading]);
-      if (mine !== run) return;
-      if (ask.treatment === 'other') throw new Error('We can check cataract, knee replacement, hernia, gallbladder and delivery for now.');
-      if (ask.treatment === 'unclear') throw new Error('Tell us the treatment, for example “cataract surgery, quoted ₹60,000”.');
-      if (ask.quote_rupees && (ask.quote_rupees < 1000 || ask.quote_rupees > 1000000)) throw new Error('Enter a quote between ₹1,000 and ₹10,00,000.');
-      Object.assign(s, { policy, treatment: ask.treatment, rent: null, nights: 2, quote: ask.quote_rupees, sum: null, waited: null, copayApplies: null }); voices = {};
-      for (const t of still.matches ? [] : policy.thumbs) {
-        const page = document.getElementById('page'); if (!page || mine !== run) return;
-        const next = page.cloneNode(); next.innerHTML = `<img src="${t.img}" alt=""><div class="scan"></div>`; page.replaceWith(next);
-        document.getElementById('status').textContent = `Found a clause on page ${t.page}`;
-        await new Promise((r) => setTimeout(r, 1000));
-      }
-      if (mine === run) show(s.treatment === 'maternity' && s.quote ? 'result' : 'details');
-    } catch (e) { if (mine === run) { show('home'); fail(e); } } finally { clearTimeout(slow); }
+    if (!s.source) return fail('Upload your policy PDF first. If you don’t have it, try an example below.');
+    s.example = false; load();
   },
   answer() {
     s.error = '';
@@ -347,7 +356,7 @@ const acts = {
     btn.disabled = true; btn.textContent = 'Preparing the voice note';
     let file = null;
     try { file = await getVoice(); } catch { document.getElementById('voice-note').textContent = 'The voice note isn’t available, so this shares the text only.'; }
-    const text = s.message ?? '';
+    const text = (s.example ? `Example from BimaSaboot, using ${s.policy.name}. Not our policy.\n\n` : '') + (s.message ?? '');
     btn.disabled = false; btn.textContent = 'Share';
     try {
       if (file && navigator.canShare?.({ files: [file], text })) await navigator.share({ files: [file], text });
@@ -363,13 +372,16 @@ const acts = {
 app.addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.go) { s.error = ''; run++; show(b.dataset.go); }
-  else if (b.dataset.example) { s.text = TREATMENTS[b.dataset.example][2]; document.getElementById('ask').value = s.text; }
+  else if (b.dataset.sample) { s.error = ''; s.example = true; load(b.dataset.sample); }
+  else if (b.dataset.start) {
+    const t = TREATMENTS[b.dataset.start][1], box = document.getElementById('ask');
+    box.value = s.text = `${t[0].toUpperCase() + t.slice(1)}. The hospital quoted ₹`; box.focus(); box.setSelectionRange(s.text.length, s.text.length);
+  }
   else if (b.dataset.act) acts[b.dataset.act](b);
   else if (b.dataset.set) {
     s[b.dataset.set] = JSON.parse(b.dataset.val); s.error = '';
     b.closest('.opts').querySelectorAll('.opt').forEach((o) => o.setAttribute('aria-pressed', o === b));
     app.querySelector('.err').hidden = true;
-    if (b.dataset.set === 'source') { document.getElementById('file').value = ''; app.querySelector('.file span').textContent = 'Upload your policy PDF'; }
     if (b.dataset.set === 'lang') { stop(); document.getElementById('msg').lang = s.lang; document.getElementById('voice-note').textContent = ''; loadNote(); }
   }
 });
@@ -378,11 +390,12 @@ app.addEventListener('input', (ev) => {
   if (['quote', 'rent', 'nights'].includes(ev.target.id)) { s[ev.target.id] = Number(ev.target.value); paint(false); paintCompare(); }
 });
 app.addEventListener('change', (ev) => {
+  if (ev.target.id === 'eg') s.exampleTreatment = ev.target.value;
   if (ev.target.id !== 'file' || !ev.target.files[0]) return;
   const f = ev.target.files[0];
   if (f.size > 10_000_000) return fail('This file is over 10 MB. Upload a smaller PDF.');
   s.source = f; app.querySelector('.file span').textContent = f.name;
-  app.querySelectorAll('[data-set=source]').forEach((o) => o.setAttribute('aria-pressed', false));
+  s.error = ''; app.querySelector('.err').hidden = true;
 });
 show('home');
 </script>
