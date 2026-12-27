@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#EAF0FA">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%232340C7' d='M4 4h24v11l-4 3-4-3-4 3-4-3-4 3-4-3z'/><path fill='%23FFB020' d='M4 20l4 3 4-3 4 3 4-3 4 3 4-3v8H4z'/></svg>">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&family=Mukta:wght@400;500;700&family=Mukta+Malar:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@800&family=Mukta:wght@400;500;700&family=Mukta+Malar:wght@400;500&display=swap">
 <style>
 :root{--bg:#EAF0FA;--ink:#17204D;--soft:#4A5480;--blue:#2340C7;--gold:#FFB020;--mark:#FFDD3C}
 *{box-sizing:border-box}
@@ -17,8 +17,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.45 Mukta,'Mu
 main{max-width:640px;min-height:100dvh;margin:auto;display:flex;flex-direction:column}
 .body{flex:1;padding:24px 24px 16px;display:flex;flex-direction:column;gap:22px}
 .foot{position:sticky;bottom:0;z-index:1;margin:auto -24px -16px;padding:12px 24px max(20px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 14px)}
-h1,h2,.brand,.amt{font-family:'Baloo 2',sans-serif;font-weight:700;margin:0;line-height:1.08;text-wrap:balance}
-h1{font-size:clamp(28px,8.7vw,38px)}h1.big{font-size:clamp(34px,10.5vw,52px);line-height:1.04;letter-spacing:-.5px;margin-top:10px}h2{font-size:24px}.brand{font-size:22px}
+h1,h2,.brand,.amt{font-family:'Anek Latin',Mukta,sans-serif;font-weight:800;letter-spacing:-.01em;margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(28px,8.7vw,38px)}h1.big{font-size:clamp(34px,10.5vw,52px);line-height:1.04;letter-spacing:-.02em;margin-top:10px}h2{font-size:24px}.brand{font-size:22px}
 p{margin:0}.soft{color:var(--soft);font-size:15px}a{color:var(--blue)}
 button{font:inherit;color:inherit;cursor:pointer;transition:transform .15s}button:active{transform:scale(.97)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -38,7 +38,7 @@ button{font:inherit;color:inherit;cursor:pointer;transition:transform .15s}butto
 .opt[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
 .q{font-weight:700;font-size:19px;line-height:1.3}fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}legend{padding:0;margin-bottom:10px}
 .own,.sample{display:flex;flex-direction:column;gap:16px}.sample{border-top:2px dashed #7F90C9;padding-top:26px;gap:10px}.sample h2{margin-bottom:6px}
-select{height:58px;width:100%;border:2px solid #fff;border-radius:16px;background:#fff;padding:0 12px;font:inherit;font-size:18px;color:inherit;margin-bottom:8px}.ask textarea::placeholder{color:#5A648C}
+select{height:58px;width:100%;border:2px solid #fff;border-radius:16px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%2317204D' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center;-webkit-appearance:none;appearance:none;padding:0 52px 0 16px;font:inherit;font-size:18px;color:inherit;margin-bottom:8px;cursor:pointer;text-overflow:ellipsis}.ask textarea::placeholder{color:#5A648C}
 .tag{background:var(--mark);font-weight:700;padding:3px 10px;border-radius:4px}.from{padding:10px 14px;border-radius:4px;display:flex;align-items:center;justify-content:space-between;gap:12px;line-height:1.35}.from.eg{background:var(--mark)}.from.mine{background:#fff}.from .link{color:var(--ink);text-decoration:underline;flex-shrink:0}.from span{min-width:0;overflow-wrap:anywhere}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-height:44px;padding:0 14px;border:0;border-radius:22px;background:var(--bg);font-weight:500;font-size:16px}
 table{width:100%;border-collapse:collapse;background:#fff}caption{text-align:left;padding-bottom:10px}th,td{padding:12px 10px;text-align:right;vertical-align:top}th:first-child{text-align:left;font-weight:500}thead th{font-size:15px;color:var(--soft);font-weight:400}tbody tr{border-top:1px solid #DCE4F5}td{font-weight:700;white-space:nowrap}td small{display:block;white-space:normal;font-weight:400;color:var(--soft)}
@@ -193,6 +193,41 @@ function show(screen) {
   const h = app.querySelector('h1');
   if (h && screen !== 'home') { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); }
 }
+// Each screen is a browser history entry, so Back and Forward work. Reading is replaced by what follows it.
+const TITLES = { home: 'BimaSaboot: know what you’ll pay before the hospital bill', read: 'Reading the policy', details: 'A few details', result: 'What you’d pay', share: 'Send it to family' };
+function go(screen, replace = s.screen === 'read') {
+  const prev = replace ? history.state?.prev : s.screen;
+  history[replace ? 'replaceState' : 'pushState']({ screen, prev }, '', screen === 'home' ? '/' : '#' + screen);
+  arrive(screen);
+}
+function arrive(screen) {
+  // Only examples survive a refresh. Someone's own policy is never written to the browser's storage.
+  const { sample, treatment, quote, sum, waited, copayApplies, rent, nights } = s;
+  if (s.example && s.policy) try { sessionStorage.setItem('example', JSON.stringify({ sample, treatment, quote, sum, waited, copayApplies, rent, nights })); } catch {}
+  document.title = TITLES[screen] + (screen === 'home' ? '' : ' | BimaSaboot');
+  show(screen);
+}
+function ready(screen) {
+  if (screen === 'home') return true;
+  if (!s.policy || screen === 'read') return false;
+  return screen === 'details' || (!!s.quote && (s.treatment === 'maternity' || !!s.sum));
+}
+addEventListener('popstate', () => {
+  run++;
+  const screen = history.state?.screen ?? 'home';
+  if (ready(screen)) arrive(screen); else { history.replaceState({ screen: 'home' }, '', '/'); arrive('home'); }
+});
+async function start() {
+  const screen = history.state?.screen ?? 'home';
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('example'));
+    if (screen !== 'home' && saved && SAMPLES.some(([k]) => k === saved.sample)) {
+      const r = await fetch(`/samples/${saved.sample}.json`);
+      if (r.ok) Object.assign(s, saved, { example: true, policy: await r.json() });
+    }
+  } catch {}
+  if (ready(screen)) arrive(screen); else { history.replaceState({ screen: 'home' }, '', '/'); arrive('home'); }
+}
 function fail(e) { s.error = e.message || String(e); const el = app.querySelector('.err'); if (el) { el.textContent = s.error; el.hidden = false; el.scrollIntoView({ block: 'center' }); } }
 
 function paint(first) {
@@ -284,7 +319,7 @@ function stop() { if (audio) { audio.pause(); audio = null; } document.getElemen
 
 async function load(sample) {
     const source = s.source, text = s.text, mine = ++run;
-    show('read');
+    go('read');
     const slow = setTimeout(() => { const el = document.getElementById('status'); if (el) el.textContent = 'Checking each clause. This can take half a minute.'; }, 9000);
     try {
       const eg = s.exampleTreatment, asked = sample ? { treatment: eg, quote_rupees: TREATMENTS[eg][3] } : api('ask', { text });
@@ -295,15 +330,15 @@ async function load(sample) {
       if (ask.treatment === 'other') throw new Error('We can check cataract, knee replacement, hernia, gallbladder and delivery for now.');
       if (ask.treatment === 'unclear') throw new Error('Tell us the treatment, such as cataract surgery or a knee replacement.');
       if (ask.quote_rupees && (ask.quote_rupees < 1000 || ask.quote_rupees > 1000000)) throw new Error('Enter a quote between ₹1,000 and ₹10,00,000.');
-      Object.assign(s, { policy, treatment: ask.treatment, rent: null, nights: 2, quote: ask.quote_rupees, sum: null, waited: null, copayApplies: null }); voices = {};
+      Object.assign(s, { policy, sample, treatment: ask.treatment, rent: null, nights: 2, quote: ask.quote_rupees, sum: null, waited: null, copayApplies: null }); voices = {};
       for (const t of still.matches ? [] : policy.thumbs) {
         const page = document.getElementById('page'); if (!page || mine !== run) return;
         const next = page.cloneNode(); next.innerHTML = `<img src="${t.img}" alt=""><div class="scan"></div>`; page.replaceWith(next);
         document.getElementById('status').textContent = `Found a clause on page ${t.page}`;
         await new Promise((r) => setTimeout(r, 1000));
       }
-      if (mine === run) show(s.treatment === 'maternity' && s.quote ? 'result' : 'details');
-    } catch (e) { if (mine === run) { show('home'); fail(e); } } finally { clearTimeout(slow); }
+      if (mine === run) go(s.treatment === 'maternity' && s.quote ? 'result' : 'details');
+    } catch (e) { if (mine === run) { go('home'); fail(e); } } finally { clearTimeout(slow); }
   }
 
 const acts = {
@@ -334,12 +369,12 @@ const acts = {
     s.error = '';
     const q = document.getElementById('quote-in');
     if (q) { const n = Number(q.value.replace(/[^\d]/g, '')); if (n < 1000 || n > 1000000) return fail('Enter a quote between ₹1,000 and ₹10,00,000.'); s.quote = n; }
-    if (s.treatment === 'maternity') return show('result');
+    if (s.treatment === 'maternity') return go('result');
     if (s.policy.waits[s.treatment] && s.waited === null) return fail('Choose how long the policy has been running.');
     if (!s.sum) return fail('Choose the sum insured.');
     if (s.policy.copay.who === 'some' && s.copayApplies === null) return fail('Tell us whether the co-pay applies.');
     s.rent = (s.policy.room && capFor(s.policy.room, s.sum)?.cap) || 5000;
-    show('result');
+    go('result');
   },
   async play(btn) {
     if (audio) return stop();
@@ -371,7 +406,7 @@ const acts = {
 
 app.addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b) return;
-  if (b.dataset.go) { s.error = ''; run++; show(b.dataset.go); }
+  if (b.dataset.go) { s.error = ''; run++; if (history.state?.prev === b.dataset.go) history.back(); else go(b.dataset.go); }
   else if (b.dataset.sample) { s.error = ''; s.example = true; load(b.dataset.sample); }
   else if (b.dataset.start) {
     const t = TREATMENTS[b.dataset.start][1], box = document.getElementById('ask');
@@ -397,7 +432,7 @@ app.addEventListener('change', (ev) => {
   s.source = f; app.querySelector('.file span').textContent = f.name;
   s.error = ''; app.querySelector('.err').hidden = true;
 });
-show('home');
+start();
 </script>
 </body>
 </html>
