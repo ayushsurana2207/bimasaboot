@@ -1,4 +1,5 @@
 import base64
+import json
 import logging
 import re
 import time
@@ -9,7 +10,8 @@ from pathlib import Path
 from threading import Lock
 from typing import Literal
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+import httpx
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -51,13 +53,43 @@ def policy_failed(_, e):
     return JSONResponse({"detail": str(e)}, 422)
 
 
-@app.post("/api/policy")
-def read_policy(request: Request, file: UploadFile = File()):
+def pdf_bytes(file):
     data = file.file.read(MAX_PDF + 1)
     if len(data) > MAX_PDF:
         raise HTTPException(413, "This file is over 10 MB. Upload a smaller PDF.")
     if b"%PDF-" not in data[:1024]:
         raise HTTPException(415, "Upload the policy as a PDF.")
+    return data
+
+
+@lru_cache(maxsize=8)
+def sample_pdf(key):
+    """The insurer's own published PDF. We link to these files instead of copying them into the repo."""
+    source = json.loads((HERE / "samples/compare.json").read_text())[key]["source"]
+    try:
+        r = httpx.get(source, timeout=25, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0"})
+        r.raise_for_status()
+    except httpx.HTTPError as e:
+        log.error("sample %s: %s", key, e)
+        raise HTTPException(502, "The insurer’s website didn’t respond. Try another example.")
+    if b"%PDF-" not in r.content[:1024]:
+        raise HTTPException(502, "The insurer has moved this policy. Try another example.")
+    return r.content
+
+
+@app.post("/api/condition")
+def any_condition(request: Request, name: str = Form(min_length=3, max_length=80), terms: list[str] = Form([], max_length=8),
+                  sample: Literal["abhi", "star_fho", "sbi"] | None = Form(None), file: UploadFile | None = File(None)):
+    if not sample and not file:
+        raise HTTPException(422, "Upload your policy PDF first.")
+    data = sample_pdf(sample) if sample else pdf_bytes(file)
+    allow("ask", request)
+    return policy.condition(data, name, [t[:60] for t in terms])
+
+
+@app.post("/api/policy")
+def read_policy(request: Request, file: UploadFile = File()):
+    data = pdf_bytes(file)
     key = sha256(data).hexdigest()
     if key not in results:
         allow("policy", request)
@@ -75,7 +107,11 @@ class Ask(BaseModel):
 @app.post("/api/ask")
 def ask(request: Request, body: Ask):
     allow("ask", request)
-    return sarvam.understand(body.text)
+    r = sarvam.understand(body.text)
+    if r.get("treatment") in ("other", "unclear"):
+        r["condition"], r["words"] = sarvam.search_words(body.text)
+        r["treatment"] = "other" if r["condition"] else "unclear"
+    return r
 
 
 @app.post("/api/hear")

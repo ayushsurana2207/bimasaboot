@@ -20,6 +20,6 @@ with sync_playwright() as p:
     pg.go_back(); assert pg.url == "about:blank", pg.url
     # leaving mid-read, a failed read, and a deep link with nothing loaded all land on home
     pg.goto(sys.argv[1]); pg.route("**/samples/sbi.json", lambda r: r.abort())
-    pg.get_by_role("button", name="SBI General").click(); h1(HOME); expect(pg.locator(".err")).to_be_visible()
+    pg.get_by_role("button", name="SBI General").click(); h1(HOME); expect(pg.locator(".err:not([hidden])")).to_be_visible()
     pg.evaluate("sessionStorage.clear()"); pg.goto("about:blank"); pg.goto(sys.argv[1] + "/#result"); h1(HOME)
     print("history ok", errs); b.close(); sys.exit(bool(errs))

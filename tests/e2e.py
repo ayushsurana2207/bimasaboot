@@ -8,7 +8,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: m.type == "error" and errs.append(m.text))
     shot = lambda n: (pg.wait_for_timeout(1700), pg.screenshot(path=f"data/s_{n}.png", full_page=True))
     pg.goto(base); shot("home")
-    pg.get_by_role("button", name="Knee").click(); print("chip:", pg.locator("#ask").input_value()); pg.get_by_role("button", name="Check my policy").click(); print("no policy:", pg.locator(".err").inner_text())
+    pg.get_by_role("button", name="Knee").click(); print("chip:", pg.locator("#ask").input_value()); pg.get_by_role("button", name="Check my policy").click(); print("no policy:", pg.locator(".err:not([hidden])").inner_text())
     pg.locator("#eg").select_option("cataract"); pg.get_by_role("button", name="Family Health Optima").click()
     pg.wait_for_timeout(700); pg.screenshot(path="data/s_read.png")
     pg.get_by_role("button", name="24 months or more").click(timeout=9000)
@@ -19,12 +19,12 @@ with sync_playwright() as p:
     pg.get_by_role("button", name="Explain it").click(); pg.wait_for_function("document.getElementById('msg').textContent"); t = time.time()
     pg.get_by_role("button", name="Play voice note").click()
     pg.wait_for_function("document.getElementById('voice-note').textContent.startsWith('Amounts') || !document.querySelector('.err').hidden", timeout=40000)
-    print("voice:", round(time.time() - t, 1), "s", pg.locator("#voice-note").inner_text(), pg.locator(".err").text_content()); shot("share")
+    print("voice:", round(time.time() - t, 1), "s", pg.locator("#voice-note").inner_text(), pg.locator(".err").first.text_content()); shot("share")
     # live upload, spoken-style question
     pg.goto(base); pg.locator("#ask").fill("Papa ka ghutna badalna hai, hospital ne dhai lakh bola"); pg.locator("#file").set_input_files(pdf); t = time.time()
     pg.get_by_role("button", name="Check my policy").click()
     pg.wait_for_function("document.querySelector('h1').textContent.startsWith('A few') || (document.querySelector('.err') && !document.querySelector('.err').hidden)", timeout=110000)
-    print("upload:", round(time.time() - t, 1), "s", pg.locator("h1").inner_text(), pg.locator(".err").text_content()); shot("upload")
+    print("upload:", round(time.time() - t, 1), "s", pg.locator("h1").inner_text(), pg.locator(".err").first.text_content()); shot("upload")
     if pg.get_by_role("button", name="Less than").count():
         pg.get_by_role("button", name="Less than").click()
     if pg.locator("[data-set=sum]").count():

@@ -4,7 +4,7 @@
 
 **[Try it live](https://bimasaboot.onrender.com)**: upload your own policy, or open an example without uploading anything. The first visit can take a minute while the free server wakes up.
 
-It checks cataract surgery, knee replacement, hernia surgery, gallbladder surgery and delivery.
+It estimates rupees for cataract surgery, knee replacement, hernia surgery, gallbladder surgery and delivery. For any other condition, such as kidney stones or LASIK, it shows the waiting period, exclusion or mention printed in the policy, with the page.
 
 **[Try it live](https://bimasaboot.onrender.com)**: upload your own policy, or open an example without uploading anything. The first visit can take a minute while the free server wakes up.
 
@@ -46,6 +46,7 @@ The clauses come from the insurers' published wordings, with ₹5 lakh cover. Th
 - Rupee sums are ordinary, tested code. No AI output is used as a total.
 - A value is used only if it scores at least 80% confidence and has a position on the page.
 - In tables, the app checks the printed lines, so a limit can't be matched to the wrong row.
+- For other conditions, AI only suggests search words. A result needs those words printed in the policy, and the app never says a condition is covered.
 - If something isn't found, the app says so and gives you the question to ask your insurer.
 - Each voice note is transcribed again and is only played if every amount matches.
 

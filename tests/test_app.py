@@ -87,3 +87,39 @@ def test_a_printed_line_separates_table_cells():
     value = R(220, 105, 280, 115)
     assert policy.same_cell(page, R(50, 115, 90, 125), value)
     assert not policy.same_cell(page, R(50, 140, 90, 150), value)
+
+
+def test_only_the_subject_of_an_exclusion_is_excluded():
+    text = ("Specific waiting period Code Excl02 list 1. Calculi 8. Cosmetic or plastic Surgery (Code- Excl08) Expenses for cosmetic or plastic surgery or any "
+            "treatment to change appearance unless for reconstruction following an Accident, Burns or Cancer 15. Refractive Error (Code- Excl15) Expenses")
+    words = text.split()
+    kind = dict(zip(words, policy.exclusion_codes(words)))
+    assert kind["Calculi"] == "waiting" and kind["Refractive"] == "excluded"
+    assert kind["Cancer"] is None
+
+
+def test_condition_reports_clauses_and_absence(monkeypatch):
+    doc = policy.pymupdf.open()
+    page = doc.new_page()
+    for i, line in enumerate(["15. Refractive Error (Code- Excl15) Expenses related to", "correction of eye sight. Treatment of dental problems."] + ["Filler text for this page."] * 6):
+        page.insert_text((60, 80 + 20 * i), line)
+    data = doc.tobytes()
+    out = policy.condition(data, "LASIK", [])
+    assert [c["kind"] for c in out["clauses"]] == ["excluded"] and out["wait"] is None
+    assert policy.condition(data, "ENT", [])["clauses"] == []  # not the "ent" inside "Treatment"
+
+
+@pytest.mark.parametrize("name,word,want", [("kidney stones", "calculi in urinary system", True), ("kidney failure", "calculi in urinary system", False),
+                                            ("gallstones", "gall bladder", True), ("uterine cancer", "uterus", False), ("IVF treatment", "infertility", True)])
+def test_printed_names(name, word, want):
+    assert (word in policy.printed_names(name)) is want
+
+
+def test_an_exception_in_a_waiting_list_is_not_a_wait(monkeypatch):
+    doc = policy.pymupdf.open()
+    page = doc.new_page()
+    for i, line in enumerate(["2. Specific waiting period - Code Excl 02 Expenses excluded until the expiry of 24 months.", "8. Diseases of Uterus (other than due to Cancer)"] + ["Filler text for this page."] * 4):
+        page.insert_text((40, 80 + 20 * i), line)
+    monkeypatch.setattr(policy, "waits", lambda *a: {})
+    out = policy.condition(doc.tobytes(), "uterine cancer", [])
+    assert out["wait"] is None and [c["kind"] for c in out["clauses"]] == ["mention"]

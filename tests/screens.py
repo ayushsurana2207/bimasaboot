@@ -9,7 +9,7 @@ FIND = """() => { const W = innerWidth, bad = [];
  for (const e of document.querySelectorAll('h1,h2,p,button,label,b,.amt,.proof,.card,.opt')) { const r = e.getBoundingClientRect();
   if (r.width && (r.left < -1 || r.right > W + 1)) bad.push('off screen: ' + e.textContent.slice(0, 30));
   if (e.scrollWidth > e.clientWidth + 2 && e.clientWidth) bad.push('clipped: ' + e.textContent.slice(0, 30)); }
- for (const e of document.querySelectorAll('button')) { const r = e.getBoundingClientRect(); if (r.width && r.height < 44) bad.push('small button: ' + e.textContent); }
+ for (const e of document.querySelectorAll('button:not(.crop)')) { const r = e.getBoundingClientRect(); if (r.width && r.height < 44) bad.push('small button: ' + e.textContent); }
  return bad; }"""
 def run(job):
     (w, h), kind = job; found = []

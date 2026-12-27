@@ -57,13 +57,13 @@ def limit_rule(text):
     return rule
 
 
-def wait_pages(texts):
+def wait_pages(texts, terms=TERMS):
     """Pages holding waiting-period lists. A heading can sit on the page before the treatment it covers."""
     flats, found = [" ".join(t.split()) for t in texts], set()
     for i, flat in enumerate(flats):
         before = flats[i - 1][-2500:] if i else ""
         text = before + flat
-        for m in re.finditer("|".join(w for words in TERMS.values() for w in words), flat, re.I):
+        for m in re.finditer("|".join(rf"\b{re.escape(w)}" for words in terms.values() for w in words), flat, re.I):
             at = len(before) + m.start()
             start = max(0, at - 2500)
             heads = list(re.finditer(WAIT_HEAD, text[start:at], re.I))
@@ -102,14 +102,14 @@ def nearby(texts, pattern, before=300, after=600):
     return "\n".join(out)[:12000]
 
 
-def crop(page, rects):
+def crop(page, rects, pad=16):
     """A phone-width picture of the clause, with highlight boxes as percentages."""
     box = pymupdf.Rect(rects[0])
     for r in rects[1:]:
         box |= r
     width = max(250, box.width + 24)
     x0 = max(page.rect.x0, min((box.x0 + box.x1 - width) / 2, page.rect.x1 - width))
-    clip = pymupdf.Rect(x0, box.y0 - 16, x0 + width, box.y1 + 16) & page.rect
+    clip = pymupdf.Rect(x0, box.y0 - pad, x0 + width, box.y1 + pad) & page.rect
     pix = page.get_pixmap(clip=clip, dpi=220)
     pct = lambda r: [round(100 * v, 1) for v in ((r.x0 - clip.x0) / clip.width - .008, (r.y0 - clip.y0) / clip.height - .02,
                                                  r.width / clip.width + .016, r.height / clip.height + .04)]
@@ -144,20 +144,20 @@ def sure(note):
     return (note or {}).get("confidence", 0) >= MIN_CONFIDENCE and bool((note or {}).get("sources"))
 
 
-def waits(doc, texts):
+def waits(doc, texts, terms=TERMS, names=NAMES):
     """Months to wait for each treatment. Prism matches treatments to the lists, which can run over page breaks."""
-    pages = wait_pages(texts)
+    pages = wait_pages(texts, terms)
     state = "\n".join(texts[i] for i in pages)[:60000]
     months = sorted({m for h in re.findall(WAIT_HEAD, state, re.I) for m in re.findall(r"\d+", h)}, key=int)
     if not months:
         return {}
     options = {m: f"It is in the list that waits {m} months" for m in months} | {"none": "It is not in any waiting-period list"}
-    picks = sarvam.choose_all(state, {t: f"Which specified disease waiting-period list includes {name}? Ignore the separate pre-existing disease rule." for t, name in NAMES.items()}, options)
+    picks = sarvam.choose_all(state, {t: f"Which specified disease waiting-period list includes {name}? Ignore the separate pre-existing disease rule." for t, name in names.items()}, options)
     found = {}
     for t, (pick, odds) in picks.items():
         if pick == "none" or odds < MIN_CONFIDENCE:
             continue
-        spot = next(((i, r) for i in pages for word in TERMS[t] for r in phrase(doc[i], word)), None)
+        spot = next(((i, r) for i in pages for word in terms[t] for r in words_at(doc[i], word)), None)
         heads = [(i, r) for i in pages for q in (f"{pick} months waiting", f"expiry of {pick} months") for r in phrase(doc[i], q)]
         heads = [h for h in heads if spot and h[0] <= spot[0]]
         if not heads:
@@ -179,6 +179,22 @@ def phrase(page, text):
             out[-1] |= r
         else:
             out.append(r)
+    return out
+
+
+def words_at(page, term):
+    """Where a term is printed, on word boundaries: 'ent' must not match 'treatment'. Allows a plural ending."""
+    clean = lambda t: re.sub(r"^\W+|\W+$", "", t).lower()
+    want, words = [clean(w) for w in term.split()], page.get_text("words")
+    have, out = [clean(w[4]) for w in words], []
+    for i in range(len(words) - len(want) + 1):
+        got = have[i:i + len(want)]
+        if got[:-1] == want[:-1] and got[-1] in (want[-1], want[-1] + "s", want[-1] + "es"):
+            box = pymupdf.Rect(words[i][:4])
+            for w in words[i + 1:i + len(want)]:
+                if abs(w[1] - box.y0) < 3:
+                    box |= pymupdf.Rect(w[:4])
+            out.append(box)
     return out
 
 
@@ -241,7 +257,7 @@ def maternity(doc, texts):
     return {"status": "excluded", "proofs": [crop(hits[0][0], [hits[0][1]])]} if hits else None
 
 
-def analyse(data, name):
+def open_policy(data):
     try:
         doc = pymupdf.open(stream=data, filetype="pdf")
         texts = [p.get_text() for p in doc] if not doc.needs_pass else None
@@ -251,6 +267,89 @@ def analyse(data, name):
         raise PolicyError("This PDF is locked with a password. Upload an unlocked copy.")
     if len(doc) > MAX_PAGES:
         raise PolicyError(f"This PDF has {len(doc)} pages. The limit is {MAX_PAGES}.")
+    return doc, texts
+
+
+# Names Indian policies print for conditions people call something else, taken from real wordings.
+PRINTED = {
+    r"gall|bile|cholecyst|cholelith": ["gall bladder"],
+    r"(kidney|renal|urin\w*|ureter\w*)( \w+)? (stone|calcul)|nephrolith|urolith|pathri": ["kidney stones", "calculi in urinary system", "kidney calculi", "genitourinary tract calculi"],
+    r"\bpiles|h(a)?emorr?hoid": ["piles", "hemorrhoids", "haemorrhoids"],
+    r"lasik|refractive|spectacle|eye ?sight": ["refractive error"],
+    r"ivf|vitro|infertil|reproduct": ["infertility", "ivf", "assisted reproduction"],
+    r"hysterectomy|uterus|uterine|fibroid": ["hysterectomy", "uterus", "uterine bleeding"],
+    r"tonsil|sinus|septum|ear surgery|\bent\b": ["tonsillectomy", "sinusitis", "benign ent disorder", "diseases of ent"],
+    r"slip(ped)? dis[ck]|spin(e|al)|herniated": ["spinal diseases", "intervertebral disc", "inter vertebral disc", "vertebral diseases"],
+    r"bariatric|obes|weight loss": ["obesity"],
+    r"prostat": ["prostate", "benign prostate hypertrophy"],
+    r"varicose": ["varicose veins"],
+    r"chemo": ["chemotherapy"],
+}
+
+
+def printed_names(name):
+    # Waiting lists for an organ usually leave out its cancers, so a cancer only matches cancer clauses.
+    cancer = re.search(r"cancer|tumou?r|oncolog|carcinoma", name, re.I)
+    return ["cancer"] if cancer else [w for pattern, words in PRINTED.items() if re.search(pattern, name, re.I) for w in words]
+
+
+def exclusion_codes(words):
+    """For each word, whether the policy's standard IRDAI exclusion section is about it: 'excluded', 'waiting' or None."""
+    starts, flat = [], ""
+    for w in words:
+        starts.append(len(flat))
+        flat += w + " "
+    codes = []
+    for m in re.finditer(r"Excl\W{0,3}(\d\d)", flat):
+        # The heading, such as "15. Refractive Error", comes just before its code.
+        numbers = list(re.finditer(r"\d+\. ?(?=[A-Z])", flat[max(0, m.start() - 60):m.start()]))
+        codes.append((max(0, m.start() - 60) + numbers[-1].start() if numbers else m.start(), m.end(), int(m[1])))
+    out = []
+    for at in starts:
+        kind = None
+        for start, end, code in codes:
+            # Only the subject of an exclusion counts. Clauses also name their exceptions, such as cancer under cosmetic surgery.
+            if 4 <= code <= 18 and start <= at <= end + (600 if code == 17 else 90):
+                kind = "excluded"
+            elif code == 2 and end < at < end + 5000 and not any(end < s < at for s, _, _ in codes):
+                kind = "waiting"
+        out.append(kind)
+    return out
+
+
+def condition(data, name, terms):
+    """What the policy prints about any condition. It reports clauses and never says 'covered'."""
+    doc, texts = open_policy(data)
+    if sum(map(len, texts)) < 100 * len(doc):
+        raise PolicyError("This looks like a scan. For other conditions, upload a PDF with selectable text.")
+    known = printed_names(name)
+    terms = [t for t in dict.fromkeys(t.strip().lower() for t in [*known, name, *terms]) if len(t) > 2][:14]
+    pages = [[w for w in p.get_text("words")] for p in doc]
+    kinds = iter(exclusion_codes([w[4] for p in pages for w in p]))
+    clauses, listed = [], False
+    for page, words in zip(doc, pages):
+        kind_at = {tuple(w[:2]): next(kinds) for w in words}
+        boxes = sorted((b for t in terms for b in words_at(page, t)), key=lambda b: (b.y0, b.x0))
+        last = {}
+        for box in boxes:
+            kind = next((k for (x, y), k in kind_at.items() if abs(x - box.x0) < 1 and abs(y - box.y0) < 3), None)
+            listed = listed or kind == "waiting"
+            if kind in last and abs(box.y0 - last[kind]) < 60:
+                continue
+            last[kind] = box.y0
+            clauses.append({"kind": kind or "mention", "page": page, "box": box})
+    wait = waits(doc, texts, {"it": terms}, {"it": name}).get("it") if listed else None
+    if wait:
+        clauses = [c for c in clauses if c["kind"] != "waiting"]
+    # A waiting list also names what it leaves out ("other than due to Cancer"), so an unconfirmed hit is only a mention.
+    clauses = [{**c, "kind": "excluded" if c["kind"] == "excluded" else "mention"} for c in clauses]
+    clauses = sorted(clauses, key=lambda c: c["kind"] != "excluded")[:4]
+    return {"condition": name, "pages": len(doc), "wait": wait,
+            "clauses": [{"kind": c["kind"], "proofs": [crop(c["page"], [c["box"]], 34)]} for c in clauses]}
+
+
+def analyse(data, name):
+    doc, texts = open_policy(data)
     if sum(map(len, texts)) < 100 * len(doc):
         if len(doc) > MAX_SENT:
             raise PolicyError("This looks like a scan. Scans can have up to 8 pages for now.")
