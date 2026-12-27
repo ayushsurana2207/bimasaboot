@@ -2,6 +2,8 @@
 
 **Know what you'll pay before the hospital bill.** Upload an Indian health insurance policy, say what the hospital quoted, and see what the policy pays, what you pay, and the exact words on the page that prove it. Then send it to your family as a voice note in Hindi, Tamil or English.
 
+**[Try it live](https://bimasaboot.onrender.com)**: pick a sample policy, no upload or login needed. The first visit can take a minute while the free server wakes up.
+
 It works for cataract surgery today.
 
 ## The same surgery, three real policies
