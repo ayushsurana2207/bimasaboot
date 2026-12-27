@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BimaSaboot: know what you’ll pay before the hospital bill</title>
+<meta name="description" content="Upload a health policy and see what it pays for cataract surgery, with the page that proves it.">
+<meta name="theme-color" content="#EAF0FA">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%232340C7' d='M4 4h24v11l-4 3-4-3-4 3-4-3-4 3-4-3z'/><path fill='%23FFB020' d='M4 20l4 3 4-3 4 3 4-3 4 3 4-3v8H4z'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&family=Mukta:wght@400;500;700&family=Mukta+Malar:wght@400;500&display=swap">
+<style>
+:root{--bg:#EAF0FA;--ink:#17204D;--soft:#4A5480;--blue:#2340C7;--gold:#FFB020;--mark:#FFDD3C}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.45 Mukta,'Mukta Malar',sans-serif}
+main{max-width:480px;min-height:100dvh;margin:auto;display:flex;flex-direction:column}
+.body{flex:1;padding:24px 24px 16px;display:flex;flex-direction:column;gap:22px}
+.foot{position:sticky;bottom:0;padding:12px 24px max(20px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 14px)}
+h1,h2,.brand,.amt{font-family:'Baloo 2',sans-serif;font-weight:700;margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:34px}h1.big{font-size:41px;line-height:1.04;letter-spacing:-.5px;margin-top:10px}h2{font-size:24px}.brand{font-size:22px}
+p{margin:0}.soft{color:var(--soft);font-size:15px}a{color:var(--blue)}
+button{font:inherit;color:inherit;cursor:pointer;transition:transform .15s}button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.cta{width:100%;min-height:58px;border:0;border-radius:18px;background:var(--blue);color:#fff;font-weight:700;font-size:19px}
+.cta:disabled{background:#5A648C;cursor:progress}
+.link{min-height:44px;border:0;background:none;color:var(--blue);font-weight:700;padding:0 4px}
+.back{width:44px;height:44px;margin:-8px 0 -12px -12px;border:0;background:none;display:grid;place-items:center}
+.ask{background:#fff;border-radius:24px 24px 24px 6px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:8px}
+.ask textarea{border:0;resize:none;padding:0;background:none;color:inherit;font:inherit;font-size:20px;line-height:1.4;width:100%}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.round{flex-shrink:0;width:54px;height:54px;border:0;border-radius:50%;background:var(--mark);display:grid;place-items:center}
+.wave{height:46px;display:flex;align-items:center;gap:4px;flex:1;justify-content:space-between}
+.wave i{width:5px;border-radius:3px;background:var(--blue)}.on .wave i,.wave.on i{animation:wave .5s ease-in-out infinite alternate}
+.opts{display:grid;gap:10px}.opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opt{min-height:58px;padding:8px 16px;text-align:left;border-radius:16px;border:2px solid #fff;background:#fff;font-size:18px;font-weight:500}
+.three .opt{text-align:center;font-weight:700;padding:8px 4px}
+.opt[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.q{font-weight:700;font-size:19px;line-height:1.3}fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}legend{padding:0;margin-bottom:10px}
+.file{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 16px;border:2px dashed #7F90C9;border-radius:16px;font-weight:700;cursor:pointer}
+.file:focus-within{outline:3px solid var(--blue)}.file input{position:absolute;opacity:0;width:1px;height:1px}
+.err{background:#fff;border-radius:16px;padding:14px 16px;font-weight:500}
+.num{height:58px;width:100%;border:2px solid #fff;border-radius:16px;padding:0 16px;font:inherit;font-size:20px;font-weight:700;color:inherit}
+.read{align-items:center;justify-content:center;gap:34px;text-align:center}
+.sheet{position:relative;width:240px;height:340px}.sheet>div{position:absolute;inset:0;background:#fff;overflow:hidden}
+.sheet .under{background:#C9D6F0;transform:rotate(4deg)}.sheet .top{transform:rotate(-1.5deg);animation:page .45s cubic-bezier(.2,.8,.2,1)}
+.sheet img{width:100%;height:100%;display:block}.sheet .ln{height:7px;margin:0 22px;background:#DCE4F5}
+.sheet .scan{position:absolute;left:0;right:0;top:96%;height:3px;background:var(--blue);animation:scan 1.5s ease-in-out infinite alternate}
+.bill{display:flex;flex-direction:column;gap:5px}
+.bill>div{padding:14px 20px;display:flex;align-items:center;justify-content:space-between;font-weight:500;transition:height .25s}
+.amt{font-size:32px}.pays{background:var(--blue);color:#fff;animation:top .7s ease-out}
+.you{background:var(--gold);transform:rotate(-1.2deg);transform-origin:left top;animation:tear .8s cubic-bezier(.3,.7,.3,1)}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--blue);cursor:pointer}
+.proof{background:#fff;padding:16px;border-radius:4px;display:flex;flex-direction:column;gap:10px}
+.crop{position:relative}.crop img{width:100%;display:block}
+.crop i{position:absolute;background:var(--mark);mix-blend-mode:multiply;transform-origin:left;animation:mark .6s ease-out .7s backwards}
+ul{margin:-8px 0 0;padding-left:20px;display:grid;gap:6px}
+.card{background:#fff;border-radius:24px 24px 6px 24px;padding:20px;display:flex;flex-direction:column;gap:18px}
+.card p{font-size:21px;line-height:1.55}.split{display:flex;height:14px;gap:3px}.split i:first-child{background:var(--blue)}.split i:last-child{background:var(--gold);flex:1}
+@keyframes mark{from{transform:scaleX(0)}}@keyframes top{from{transform:translateY(5px)}}
+@keyframes tear{0%{transform:translateY(-5px)}60%{transform:translateY(6px) rotate(-2.4deg)}}
+@keyframes scan{from{top:2%}}@keyframes page{from{transform:translateX(46px) rotate(5deg)}}@keyframes wave{from{transform:scaleY(.35)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<noscript>BimaSaboot needs JavaScript.</noscript>
+<script type="module">
+import { estimate, inr } from '/static/calc.js';
+
+const SAMPLES = [['abhi', 'Arogya Sanjeevani, Aditya Birla'], ['star_fho', 'Family Health Optima, Star Health'], ['sbi', 'Arogya Sanjeevani, SBI General']];
+const EXAMPLE = 'Mum needs cataract surgery in one eye. The hospital quoted ₹60,000.';
+const s = { screen: 'home', text: EXAMPLE, source: null, policy: null, quote: null, sum: null, waited: null, copayApplies: null, lang: 'hi-IN', error: '' };
+const app = document.getElementById('app');
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let run = 0, recorder, audio, voices = {};
+
+const BACK = '<button class="back" data-go="BACK" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>';
+const back = (to) => BACK.replace('BACK', to);
+const wave = '<div class="wave" aria-hidden="true">' + [14, 26, 38, 22, 32, 42, 18, 28, 36, 16, 30, 40, 24, 34, 20, 38, 28, 16].map((h, i) => `<i style="height:${h}px;animation-delay:${(i % 7) * 0.07}s"></i>`).join('') + '</div>';
+const opt = (key, val, label) => `<button class="opt" data-set="${key}" data-val="${esc(JSON.stringify(val))}" aria-pressed="${s[key] === val}">${esc(label)}</button>`;
+const err = () => `<div class="err" role="alert" ${s.error ? '' : 'hidden'}>${esc(s.error)}</div>`;
+const lakh = (n) => `₹${n / 100000} lakh`;
+
+async function api(path, body) {
+  const form = body instanceof FormData;
+  let r;
+  try { r = await fetch('/api/' + path, { method: 'POST', body: form ? body : JSON.stringify(body), headers: form ? {} : { 'Content-Type': 'application/json' } }); }
+  catch { throw new Error('You seem to be offline. Check your connection and try again.'); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Something went wrong. Try again.');
+  return data;
+}
+
+const views = {
+  home: () => `<div class="body">
+    <div class="brand">BimaSaboot</div>
+    <h1 class="big">Know what you’ll pay before the hospital bill</h1>
+    <div class="ask" id="askbox"><label for="ask"><b>What is the treatment, and what’s the quote?</b></label>
+      <textarea id="ask" rows="3" maxlength="500">${esc(s.text)}</textarea>
+      <div class="row"><span class="soft" id="mic-hint" aria-live="polite">Type or speak, in any language</span>
+      <button class="round" data-act="mic" aria-label="Speak your question"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+    </div>
+    <div class="opts" role="group" aria-label="Your policy"><div class="q">Which policy?</div>
+      <label class="file"><input type="file" id="file" accept="application/pdf,.pdf"><span>${s.source instanceof File ? esc(s.source.name) : 'Upload your policy PDF'}</span></label>
+      <div class="soft">Or try a real one:</div>
+      ${SAMPLES.map(([k, n]) => opt('source', k, n)).join('')}
+    </div>${err()}
+    <p class="soft">Works for cataract surgery today. We don’t save uploads to disk. Sarvam AI, which reads them, keeps documents for 8 days.</p>
+    </div><div class="foot"><button class="cta" data-act="check">Check my cover</button></div>`,
+
+  read: () => `<div class="body read"><h1>Reading your policy</h1><div class="sheet"><div class="under"></div><div class="top" id="page"><div style="padding-top:34px;display:grid;gap:11px">${'<div class="ln"></div>'.repeat(15)}</div><div class="scan"></div></div></div>
+    <p id="status" aria-live="polite">Finding the cataract, waiting period and co-pay clauses</p></div>`,
+
+  details: () => {
+    const p = s.policy, sums = p.bands.length ? p.bands.map((b) => b.sum) : [100000, 200000, 300000, 500000, 1000000];
+    return `<div class="body">${back('home')}<h1>A few details change the answer</h1>
+    ${s.quote ? '' : `<label class="q" for="quote-in">What did the hospital quote, in rupees?</label><input class="num" id="quote-in" inputmode="numeric" placeholder="60,000">`}
+    ${p.wait ? `<fieldset><legend class="q">How long has the patient had this policy without a break?</legend><div class="opts">${opt('waited', true, `${p.wait.months} months or more`)}${opt('waited', false, `Less than ${p.wait.months} months`)}</div></fieldset>` : ''}
+    <fieldset><legend class="q">What is the sum insured?</legend><div class="opts three">${sums.map((n) => opt('sum', n, lakh(n))).join('')}</div><div class="soft">It’s on the policy schedule, the page with the patient’s name.</div></fieldset>
+    ${p.copay.who === 'some' ? `<fieldset><legend class="q">Does the ${p.copay.pct}% co-pay apply to the patient?</legend><div class="soft">The policy says it’s for: “${esc(p.copay.text || 'some people')}”</div><div class="opts">${opt('copayApplies', true, 'Yes, or not sure')}${opt('copayApplies', false, 'No')}</div></fieldset>` : ''}
+    ${err()}</div><div class="foot"><button class="cta" data-act="answer">Show my answer</button></div>`;
+  },
+
+  result: () => {
+    const p = s.policy, e = estimate(p, s);
+    return `<div class="body">${back('details')}<div aria-live="polite" style="display:grid;gap:6px"><h1 id="verdict"></h1><p id="why"></p></div>
+    ${e.state === 'unknown' ? '' : `<div class="bill" id="bill"></div>
+    <div><div class="row"><label for="quote">Hospital quote</label><b id="quote-out"></b></div><input type="range" id="quote" min="10000" max="${Math.max(120000, s.quote)}" step="1000" value="${s.quote}"></div>`}
+    <h2>The proof in your policy</h2><div id="proofs" style="display:grid;gap:14px"></div>
+    <h2>Ask before you book</h2><ul id="asks"></ul>
+    <p class="soft">This is an estimate from the policy wording. Your insurer makes the final decision. In an emergency, get treatment first.${p.source ? ` <a href="${esc(p.source)}" target="_blank" rel="noopener">Open the full policy</a>` : ''}</p>
+    </div>${e.state === 'unknown' ? '' : '<div class="foot"><button class="cta" data-go="share">Explain it to my family</button></div>'}`;
+  },
+
+  share: () => {
+    const e = estimate(s.policy, s);
+    return `<div class="body">${back('result')}<h1>Send it in their language</h1><div class="opts three" role="group" aria-label="Language">${opt('lang', 'hi-IN', 'हिन्दी')}${opt('lang', 'ta-IN', 'தமிழ்')}${opt('lang', 'en-IN', 'English')}</div>
+    <div class="card" id="card"><div class="row"><button class="round" data-act="play" aria-label="Play voice note"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="play-icon" d="M7 4l13 8-13 8z"/></svg></button>${wave}</div>
+    <p id="msg" lang="${s.lang}"></p><div class="split" aria-hidden="true"><i style="width:${(100 * e.pays) / s.quote}%"></i><i></i></div></div>
+    <p class="soft" id="voice-note" aria-live="polite"></p>${err()}</div><div class="foot"><button class="cta" data-act="share">Share</button></div>`;
+  },
+};
+
+function show(screen) {
+  s.screen = screen; stop();
+  app.innerHTML = views[screen]();
+  scrollTo(0, 0);
+  if (screen === 'result') paint(true);
+  if (screen === 'share') loadNote();
+  const h = app.querySelector('h1');
+  if (h && screen !== 'home') { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); }
+}
+function fail(e) { s.error = e.message || String(e); const el = app.querySelector('.err'); if (el) { el.textContent = s.error; el.hidden = false; el.scrollIntoView({ block: 'center' }); } }
+
+const teeth = Array.from({ length: 25 }, (_, i) => [`${((100 * i) / 24).toFixed(2)}%`, i % 2 ? '8px' : '0px']);
+const UP = `polygon(${teeth.map((t) => t.join(' ')).join()},100% 100%,0 100%)`;
+const DOWN = `polygon(0 0,100% 0,${[...teeth].reverse().map((t) => `${t[0]} calc(100% - 8px + ${t[1]})`).join()})`;
+
+function paint(first) {
+  const p = s.policy, e = estimate(p, s), $ = (id) => document.getElementById(id);
+  const [verdict, why] = {
+    waiting: ['Not covered yet', `This policy makes you wait ${p.wait?.months} months before it pays for cataract surgery.`],
+    unknown: ['We can’t tell from this document', 'We couldn’t find a clear cataract limit for this sum insured. Ask your insurer before you book.'],
+    limited: ['Covered, up to a limit', `The policy allows up to ${inr(e.cap)} for one eye${e.pct ? `, then takes off a ${e.pct}% co-pay` : ''}.`],
+    covered: [e.pct ? 'Covered, with a co-pay' : 'Likely covered', e.pct ? `The quote is within the cataract limit. You pay a ${e.pct}% share.` : 'The quote is within the policy’s cataract limit.'],
+  }[e.state];
+  $('verdict').textContent = verdict;
+  $('why').textContent = why + (p.wait || e.state === 'unknown' ? '' : ' We couldn’t find a waiting period in this document, so confirm that first.');
+  if (e.state !== 'unknown') {
+    const top = Math.max(66, Math.min(161, Math.round((227 * e.pays) / s.quote)));
+    if (first) $('bill').innerHTML = `${e.pays ? `<div class="pays" style="clip-path:${DOWN}"><span>Policy pays about</span><span class="amt"></span></div>` : ''}<div class="you" style="clip-path:${UP}"><span>You pay about</span><span class="amt"></span></div>`;
+    const pays = document.querySelector('.pays'), you = document.querySelector('.you');
+    if (pays) { pays.style.height = top + 'px'; pays.lastChild.textContent = inr(e.pays); }
+    you.style.height = (e.pays ? 227 - top : 150) + 'px'; you.lastChild.textContent = inr(e.you);
+    $('quote-out').textContent = inr(s.quote);
+  }
+  const card = (title, proof, say) => `<div class="proof"><div class="row"><b>${title}</b><span class="soft">Page ${proof.page}</span></div><div class="crop"><img src="${proof.img}" style="aspect-ratio:${proof.ratio}" alt="${title}, as printed on page ${proof.page}">${proof.marks.map((m) => `<i style="left:${m[0]}%;top:${m[1]}%;width:${m[2]}%;height:${m[3]}%"></i>`).join('')}</div><div>${say}</div></div>`;
+  const cards = [];
+  const rule = e.rule || (p.bands.find((b) => b.sum === s.sum) ?? p.rule);
+  if (rule) cards.push(card('Cataract limit', rule.proof, `The policy says: “${esc(rule.text)}”.`));
+  if (p.copay.proof) cards.push(card('Co-payment', p.copay.proof, e.copay ? `You pay ${p.copay.pct}% of the allowed amount. Here that’s <span id="cp">${inr(e.copay)}</span>.` : p.copay.who === 'some' && !s.copayApplies ? `${p.copay.pct}% for some people. You said it doesn’t apply here.` : `You pay ${p.copay.pct}% of the allowed amount.`));
+  if (p.wait) cards[e.state === 'waiting' ? 'unshift' : 'push'](card('Waiting period', p.wait.proof, s.waited ? `Cataract has a ${p.wait.months}-month wait. This policy is past it.` : `Cataract is only covered after ${p.wait.months} months without a break.`));
+  if (first) $('proofs').innerHTML = cards.join('') || '<p>No clear clauses found.</p>';
+  else if ($('cp')) $('cp').textContent = inr(e.copay);
+  const asks = e.state === 'waiting' ? ['What is the exact date cataract cover starts?', `Does time on an earlier policy count towards the ${p.wait.months} months?`] : ['Will you request cashless pre-authorisation?', 'Which items in the quote will the policy not pay for?', 'How much of the sum insured is left this year?'];
+  if (!p.wait) asks.push('Is there a waiting period for cataract? We couldn’t find one in this document.');
+  if (!['everyone', 'some'].includes(p.copay.who)) asks.push('Is there a co-payment? We couldn’t confirm one in this document.');
+  asks.push('Was the cataract diagnosed before the policy began? A longer wait may apply.');
+  $('asks').innerHTML = asks.map((a) => `<li>${a}</li>`).join('');
+}
+
+const note = () => { const e = estimate(s.policy, s); return { lang: s.lang, covered: e.state !== 'waiting', quote: s.quote, pays: e.pays, months: s.policy.wait?.months ?? 0 }; };
+async function loadNote() {
+  const mine = ++run;
+  try { const { text } = await api('text', note()); if (mine === run && s.screen === 'share') document.getElementById('msg').textContent = s.message = text; } catch (e) { if (mine === run) fail(e); }
+}
+async function getVoice() {
+  const body = note(), key = JSON.stringify(body);
+  const hint = document.getElementById('voice-note');
+  if (!voices[key]) {
+    hint.textContent = 'Recording the voice note and checking the amounts';
+    const { audio: b64 } = await api('voice', body);
+    voices[key] = new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], 'bimasaboot.mp3', { type: 'audio/mpeg' });
+  }
+  if (hint.isConnected) hint.textContent = 'Amounts in this voice note were checked by listening back to it.';
+  return voices[key];
+}
+function stop() { if (audio) { audio.pause(); audio = null; } document.getElementById('card')?.classList.remove('on'); document.getElementById('play-icon')?.setAttribute('d', 'M7 4l13 8-13 8z'); }
+
+const acts = {
+  async mic(btn) {
+    if (recorder?.state === 'recording') return recorder.stop();
+    const hint = document.getElementById('mic-hint');
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { hint.textContent = 'Microphone is blocked. Type instead.'; return; }
+    const parts = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = (e) => parts.push(e.data);
+    recorder.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop()); clearTimeout(limit);
+      btn.setAttribute('aria-label', 'Speak your question'); hint.textContent = 'Writing down what you said';
+      const form = new FormData(); form.append('file', new Blob(parts, { type: recorder.mimeType }), 'ask');
+      try { const { text } = await api('hear', form); s.text = text; const box = document.getElementById('ask'); if (box) box.value = text; hint.textContent = text ? 'Check that this is right' : 'We didn’t hear anything. Try again.'; } catch (e) { hint.textContent = e.message; }
+    };
+    const limit = setTimeout(() => recorder.state === 'recording' && recorder.stop(), 25000);
+    recorder.start(); hint.textContent = 'Listening. Tap again when you’re done.'; btn.setAttribute('aria-label', 'Stop recording');
+  },
+  async check(btn) {
+    s.error = '';
+    if (!s.source) return fail('Upload a policy or pick one of the samples.');
+    if (s.text.trim().length < 3) return fail('Tell us the treatment and the hospital’s quote.');
+    const source = s.source, text = s.text, mine = ++run;
+    show('read');
+    const slow = setTimeout(() => { const el = document.getElementById('status'); if (el) el.textContent = 'Checking each clause. This can take half a minute.'; }, 9000);
+    try {
+      const asked = text === EXAMPLE ? Promise.resolve({ treatment: 'cataract', quote_rupees: 60000 }) : api('ask', { text });
+      const form = new FormData(); if (source instanceof File) form.append('file', source);
+      const reading = source instanceof File ? api('policy', form) : fetch(`/samples/${source}.json`).then((r) => { if (!r.ok) throw new Error('The sample didn’t load. Try again.'); return r.json(); });
+      const [ask, policy] = await Promise.all([asked, reading]);
+      if (mine !== run) return;
+      if (ask.treatment === 'other') throw new Error('We can only check cataract surgery for now.');
+      if (ask.treatment === 'unclear') throw new Error('Tell us the treatment, for example “cataract surgery, quoted ₹60,000”.');
+      if (ask.quote_rupees && (ask.quote_rupees < 1000 || ask.quote_rupees > 1000000)) throw new Error('Enter a quote between ₹1,000 and ₹10,00,000.');
+      Object.assign(s, { policy, quote: ask.quote_rupees, sum: null, waited: null, copayApplies: null }); voices = {};
+      for (const t of still.matches ? [] : policy.thumbs) {
+        const page = document.getElementById('page'); if (!page || mine !== run) return;
+        const next = page.cloneNode(); next.innerHTML = `<img src="${t.img}" alt=""><div class="scan"></div>`; page.replaceWith(next);
+        document.getElementById('status').textContent = `Found a clause on page ${t.page}`;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      if (mine === run) show('details');
+    } catch (e) { if (mine === run) { show('home'); fail(e); } } finally { clearTimeout(slow); }
+  },
+  answer() {
+    s.error = '';
+    const q = document.getElementById('quote-in');
+    if (q) { const n = Number(q.value.replace(/[^\d]/g, '')); if (n < 1000 || n > 1000000) return fail('Enter a quote between ₹1,000 and ₹10,00,000.'); s.quote = n; }
+    if (s.policy.wait && s.waited === null) return fail('Choose how long the policy has been running.');
+    if (!s.sum) return fail('Choose the sum insured.');
+    if (s.policy.copay.who === 'some' && s.copayApplies === null) return fail('Tell us whether the co-pay applies.');
+    show('result');
+  },
+  async play(btn) {
+    if (audio) return stop();
+    btn.disabled = true;
+    try {
+      const file = await getVoice();
+      if (!btn.isConnected) return;
+      audio = new Audio(URL.createObjectURL(file)); audio.onended = stop;
+      await audio.play();
+      document.getElementById('card').classList.add('on'); document.getElementById('play-icon').setAttribute('d', 'M6 4h4v16H6zM14 4h4v16h-4z');
+    } catch (e) { stop(); if (e.name === 'NotAllowedError') document.getElementById('voice-note').textContent = 'Ready. Tap play again.'; else { document.getElementById('voice-note').textContent = ''; fail(e); } } finally { btn.disabled = false; }
+  },
+  async share(btn) {
+    btn.disabled = true; btn.textContent = 'Preparing the voice note';
+    let file = null;
+    try { file = await getVoice(); } catch { document.getElementById('voice-note').textContent = 'The voice note isn’t available, so this shares the text only.'; }
+    const text = s.message ?? '';
+    btn.disabled = false; btn.textContent = 'Share';
+    try {
+      if (file && navigator.canShare?.({ files: [file], text })) await navigator.share({ files: [file], text });
+      else if (navigator.share) await navigator.share({ text });
+      else {
+        if (file) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); }
+        open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+      }
+    } catch (e) { if (e.name === 'NotAllowedError') document.getElementById('voice-note').textContent = 'Ready. Tap Share again.'; else if (e.name !== 'AbortError') fail(e); }
+  },
+};
+
+app.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.go) { s.error = ''; run++; show(b.dataset.go); }
+  else if (b.dataset.act) acts[b.dataset.act](b);
+  else if (b.dataset.set) {
+    s[b.dataset.set] = JSON.parse(b.dataset.val); s.error = '';
+    b.closest('.opts').querySelectorAll('.opt').forEach((o) => o.setAttribute('aria-pressed', o === b));
+    app.querySelector('.err').hidden = true;
+    if (b.dataset.set === 'source') { document.getElementById('file').value = ''; app.querySelector('.file span').textContent = 'Upload your policy PDF'; }
+    if (b.dataset.set === 'lang') { stop(); document.getElementById('msg').lang = s.lang; document.getElementById('voice-note').textContent = ''; loadNote(); }
+  }
+});
+app.addEventListener('input', (ev) => {
+  if (ev.target.id === 'ask') s.text = ev.target.value;
+  if (ev.target.id === 'quote') { s.quote = Number(ev.target.value); paint(false); }
+});
+app.addEventListener('change', (ev) => {
+  if (ev.target.id !== 'file' || !ev.target.files[0]) return;
+  const f = ev.target.files[0];
+  if (f.size > 10_000_000) return fail('This file is over 10 MB. Upload a smaller PDF.');
+  s.source = f; app.querySelector('.file span').textContent = f.name;
+  app.querySelectorAll('[data-set=source]').forEach((o) => o.setAttribute('aria-pressed', false));
+});
+show('home');
+</script>
+</body>
+</html>

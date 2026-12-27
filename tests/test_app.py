@@ -1,0 +1,62 @@
+"""Strings here are copied from the real policy wordings."""
+import os
+
+os.environ.setdefault("SARVAM_API_KEY", "unused")
+import pytest
+from fastapi.testclient import TestClient
+
+from app import main, policy
+
+
+@pytest.mark.parametrize("text,want", [
+    ("25% of Sum Insured or Rs.40,000/-, whichever is lower", {"pct": 25.0, "amount": 40000}),
+    ("Up to 12,000/- per eye, per policy period", {"pct": None, "amount": 12000}),
+    ("10% or Rs.50,000, whichever is higher", None),
+    ("Rs.25,000 to Rs.50,000", None),
+    ("As per schedule", None)])
+def test_limit_rule(text, want):
+    assert policy.limit_rule(text) == want
+
+
+def test_rupees():
+    assert policy.rupees("10,00,000/-") == 1000000
+    assert policy.rupees("5 lakh") == 500000
+    assert policy.rupees("50,000 or 75,000") is None
+
+
+def test_copay_context_keeps_whole_clause():
+    clause = "This policy is subject to co-payment of 20% of each and every claim amount for insured persons whose age at the time of entry is 61 years and above."
+    assert clause in policy.copay_context(["x " * 400, clause, "y " * 400])
+
+
+def test_note_amounts_and_grouping():
+    n = main.Note(lang="ta-IN", covered=True, quote=160000, pays=38000, months=24)
+    assert main.numbers(main.note_text(n)) == {160000, 38000, 122000}
+    assert main.inr(160000) == "₹1,60,000" and main.inr(500) == "₹500" and main.inr(12345678) == "₹1,23,45,678"
+
+
+def test_bad_uploads_never_reach_sarvam(monkeypatch):
+    monkeypatch.setattr(main.sarvam, "call", lambda *a, **k: pytest.fail("called Sarvam"))
+    c = TestClient(main.app)
+    up = lambda b: c.post("/api/policy", files={"file": ("a.pdf", b, "application/pdf")})
+    assert up(b"<html>").status_code == 415
+    assert up(b"%PDF-1.7 broken").status_code == 422
+    assert up(b"%PDF-" + b"0" * main.MAX_PDF).status_code == 413
+
+
+def test_rate_limit(monkeypatch):
+    monkeypatch.setitem(main.LIMITS, "ask", (1, 9))
+    monkeypatch.setattr(main.sarvam, "understand", lambda t: {})
+    main.hits.clear()
+    c = TestClient(main.app)
+    assert [c.post("/api/ask", json={"text": "cataract"}).status_code for _ in range(2)] == [200, 429]
+
+
+def test_waiting_list_split_across_pages():
+    pages = ["Definitions", "excluded until the expiry of 24/48 months of continuous coverage. i. 24 Months waiting period 1. Benign ENT disorders",
+             "8. Benign prostate hypertrophy 9. Cataract and age-related eye ailments", "Contact us"]
+    assert policy.pick_pages(pages) == [1, 2]
+
+
+def test_value_without_a_position_is_not_used():
+    assert policy.prove(None, [0], {"confidence": 1, "sources": [{"page_num": 1}]}, "Rs.40,000/-") is None
