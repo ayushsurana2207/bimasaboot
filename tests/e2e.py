@@ -21,7 +21,7 @@ with sync_playwright() as p:
     pg.wait_for_function("document.getElementById('voice-note').textContent.startsWith('Amounts') || !document.querySelector('.err').hidden", timeout=40000)
     print("voice:", round(time.time() - t, 1), "s", pg.locator("#voice-note").inner_text(), pg.locator(".err").text_content()); shot("share")
     # live upload, spoken-style question
-    pg.goto(base); pg.locator("#ask").fill("Papa ka motiyabind operation hai, hospital ne pachaas hazaar bola"); pg.locator("#file").set_input_files(pdf); t = time.time()
+    pg.goto(base); pg.locator("#ask").fill("Papa ka ghutna badalna hai, hospital ne dhai lakh bola"); pg.locator("#file").set_input_files(pdf); t = time.time()
     pg.get_by_role("button", name="Check my cover").click()
     pg.wait_for_function("document.querySelector('h1').textContent.startsWith('A few') || (document.querySelector('.err') && !document.querySelector('.err').hidden)", timeout=110000)
     print("upload:", round(time.time() - t, 1), "s", pg.locator("h1").inner_text(), pg.locator(".err").text_content()); shot("upload")
@@ -30,5 +30,5 @@ with sync_playwright() as p:
     if pg.locator("[data-set=sum]").count():
         pg.locator("[data-set=sum]").nth(1).click()
         if pg.get_by_role("button", name="No", exact=True).count(): pg.get_by_role("button", name="No", exact=True).click()
-        pg.get_by_role("button", name="Show my answer").click(); shot("upload_result"); print("upload:", pg.locator("#verdict").inner_text(), pg.locator("#why").inner_text())
+        pg.get_by_role("button", name="Show my answer").click(); shot("upload_result"); print("upload:", pg.locator("#verdict").inner_text(), pg.locator("#why").inner_text(), "| quote", pg.locator("#quote").count() and pg.locator("#quote").input_value(), "|", pg.locator("#compare").inner_text().replace("\n", " "))
     print("overflow:", pg.evaluate("document.documentElement.scrollWidth"), "errors:", errs); b.close()

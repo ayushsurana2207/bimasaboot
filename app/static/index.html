@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BimaSaboot: know what you’ll pay before the hospital bill</title>
-<meta name="description" content="Upload a health policy and see what it pays for cataract surgery, with the page that proves it.">
+<meta name="description" content="Upload a health policy and see what it pays for a planned surgery, with the page that proves it.">
 <meta name="theme-color" content="#EAF0FA">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%232340C7' d='M4 4h24v11l-4 3-4-3-4 3-4-3-4 3-4-3z'/><path fill='%23FFB020' d='M4 20l4 3 4-3 4 3 4-3 4 3 4-3v8H4z'/></svg>">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,6 +37,8 @@ button{font:inherit;color:inherit;cursor:pointer;transition:transform .15s}butto
 .three .opt{text-align:center;font-weight:700;padding:8px 4px}
 .opt[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
 .q{font-weight:700;font-size:19px;line-height:1.3}fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}legend{padding:0;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-height:44px;padding:0 14px;border:0;border-radius:22px;background:var(--bg);font-weight:500;font-size:16px}
+table{width:100%;border-collapse:collapse;background:#fff}caption{text-align:left;padding-bottom:10px}th,td{padding:12px 10px;text-align:right;vertical-align:top}th:first-child{text-align:left;font-weight:500}thead th{font-size:15px;color:var(--soft);font-weight:400}tbody tr{border-top:1px solid #DCE4F5}td{font-weight:700;white-space:nowrap}td small{display:block;white-space:normal;font-weight:400;color:var(--soft)}
 .file{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 16px;border:2px dashed #7F90C9;border-radius:16px;font-weight:700;cursor:pointer}
 .file:focus-within{outline:3px solid var(--blue)}.file input{position:absolute;opacity:0;width:1px;height:1px}
 .err{background:#fff;border-radius:16px;padding:14px 16px;font-weight:500}
@@ -62,7 +64,7 @@ ul{margin:-8px 0 0;padding-left:20px;display:grid;gap:6px}
 @keyframes scan{from{top:2%}}@keyframes page{from{transform:translateX(46px) rotate(5deg)}}@keyframes wave{from{transform:scaleY(.35)}}
 .lead,.form,.summary,.evidence{display:flex;flex-direction:column;gap:22px;min-width:0}.form{flex:1}.demo{display:none}
 .result .body{padding-bottom:110px}.result .foot{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto}
-@media (max-width:359px){.body{padding-inline:16px}.foot{margin-inline:-16px;padding-inline:16px}.ask,.card{padding-inline:14px}.wave i:nth-child(3n){display:none}}
+@media (max-width:359px){.body{padding-inline:16px}.foot{margin-inline:-16px;padding-inline:16px}.ask,.card{padding-inline:14px}th,td{padding-inline:6px}.wave i:nth-child(3n){display:none}}
 @media (max-height:480px){.foot,.result .foot{position:static;margin:0;padding:4px 0 0;background:none}.result .body{padding-bottom:16px}}
 @media (min-width:900px){
 main{max-width:1160px}.body{padding:40px 48px}
@@ -82,11 +84,19 @@ main{max-width:1160px}.body{padding:40px 48px}
 <main id="app"></main>
 <noscript>BimaSaboot needs JavaScript.</noscript>
 <script type="module">
-import { estimate, inr } from '/static/calc.js';
+import { capFor, estimate, inr } from '/static/calc.js';
 
 const SAMPLES = [['abhi', 'Arogya Sanjeevani, Aditya Birla'], ['star_fho', 'Family Health Optima, Star Health'], ['sbi', 'Arogya Sanjeevani, SBI General']];
-const EXAMPLE = 'Mum needs cataract surgery in one eye. The hospital quoted ₹60,000.';
-const s = { screen: 'home', text: EXAMPLE, source: null, policy: null, quote: null, sum: null, waited: null, copayApplies: null, lang: 'hi-IN', error: '' };
+// [button, name in a sentence, example question, example quote]
+const TREATMENTS = {
+  cataract: ['Cataract', 'cataract surgery', 'Mum needs cataract surgery in one eye. The hospital quoted ₹60,000.', 60000],
+  knee: ['Knee', 'knee replacement', 'Dad needs a knee replacement. The hospital quoted ₹2,50,000.', 250000],
+  hernia: ['Hernia', 'hernia surgery', 'I need hernia surgery. The hospital quoted ₹90,000.', 90000],
+  gallbladder: ['Gallbladder', 'gallbladder surgery', 'My wife needs gallbladder surgery. The hospital quoted ₹1,00,000.', 100000],
+  maternity: ['Delivery', 'delivery', 'My sister is having a caesarean. The hospital quoted ₹1,20,000.', 120000],
+};
+const EXAMPLES = Object.fromEntries(Object.entries(TREATMENTS).map(([k, t]) => [t[2], { treatment: k, quote_rupees: t[3] }]));
+const s = { screen: 'home', text: TREATMENTS.cataract[2], treatment: 'cataract', rent: 5000, nights: 2, source: null, policy: null, quote: null, sum: null, waited: null, copayApplies: null, lang: 'hi-IN', error: '' };
 const app = document.getElementById('app');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -120,6 +130,7 @@ const views = {
     <div class="demo"><div class="bill"><div class="pays" style="height:144px;clip-path:${DOWN}"><span>Policy pays about</span><span class="amt">₹38,000</span></div><div class="you" style="height:83px;clip-path:${UP}"><span>You pay about</span><span class="amt">₹22,000</span></div></div><p class="soft">A ₹60,000 cataract quote under Aditya Birla’s Arogya Sanjeevani policy with ₹5 lakh cover, after the waiting period.</p></div></div><div class="form">
     <div class="ask" id="askbox"><label for="ask"><b>What is the treatment, and what’s the quote?</b></label>
       <textarea id="ask" rows="3" maxlength="500">${esc(s.text)}</textarea>
+      <div class="chips" role="group" aria-label="Start with an example">${Object.entries(TREATMENTS).map(([k, t]) => `<button class="chip" data-example="${k}">${t[0]}</button>`).join('')}</div>
       <div class="row"><span class="soft" id="mic-hint" aria-live="polite">Type or speak, in any language</span>
       <button class="round" data-act="mic" aria-label="Speak your question"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
     </div>
@@ -128,17 +139,19 @@ const views = {
       <div class="soft">Or try a real one:</div>
       ${SAMPLES.map(([k, n]) => opt('source', k, n)).join('')}
     </div>${err()}
-    <p class="soft">Works for cataract surgery today. We don’t save uploads to disk. Sarvam AI, which reads them, keeps documents for 8 days.</p>
+    <p class="soft">Checks these five treatments for now. We don’t save uploads to disk. Sarvam AI, which reads them, keeps documents for 8 days.</p>
     <div class="foot"><button class="cta" data-act="check">Check my cover</button></div></div></div>`,
 
   read: () => `<div class="body read"><h1>Reading your policy</h1><div class="sheet"><div class="under"></div><div class="top" id="page"><div style="padding-top:34px;display:grid;gap:11px">${'<div class="ln"></div>'.repeat(15)}</div><div class="scan"></div></div></div>
-    <p id="status" aria-live="polite">Finding the cataract, waiting period and co-pay clauses</p></div>`,
+    <p id="status" aria-live="polite">Finding limits, waiting periods, room rent and co-pay</p></div>`,
 
   details: () => {
-    const p = s.policy, sums = p.bands.length ? p.bands.map((b) => b.sum) : [100000, 200000, 300000, 500000, 1000000];
+    const p = s.policy, wait = p.waits[s.treatment], bands = (p.limits[s.treatment] ?? p.limits.cataract ?? p.room)?.bands ?? [],
+      sums = bands.length ? bands.map((b) => b.sum) : [100000, 200000, 300000, 500000, 1000000];
+    if (s.treatment === 'maternity') return `<div class="body">${back('home')}<h1>What did the hospital quote?</h1><label class="q" for="quote-in">Amount in rupees</label><input class="num" id="quote-in" inputmode="numeric" placeholder="1,20,000">${err()}<div class="foot"><button class="cta" data-act="answer">Show my answer</button></div></div>`;
     return `<div class="body">${back('home')}<h1>A few details change the answer</h1>
     ${s.quote ? '' : `<label class="q" for="quote-in">What did the hospital quote, in rupees?</label><input class="num" id="quote-in" inputmode="numeric" placeholder="60,000">`}
-    ${p.wait ? `<fieldset><legend class="q">How long has the patient had this policy without a break?</legend><div class="opts">${opt('waited', true, `${p.wait.months} months or more`)}${opt('waited', false, `Less than ${p.wait.months} months`)}</div></fieldset>` : ''}
+    ${wait ? `<fieldset><legend class="q">How long has the patient had this policy without a break?</legend><div class="opts">${opt('waited', true, `${wait.months} months or more`)}${opt('waited', false, `Less than ${wait.months} months`)}</div></fieldset>` : ''}
     <fieldset><legend class="q">What is the sum insured?</legend><div class="opts three">${sums.map((n) => opt('sum', n, lakh(n))).join('')}</div><div class="soft">It’s on the policy schedule, the page with the patient’s name.</div></fieldset>
     ${p.copay.who === 'some' ? `<fieldset><legend class="q">Does the ${p.copay.pct}% co-pay apply to the patient?</legend><div class="soft">The policy says it’s for: “${esc(p.copay.text || 'some people')}”</div><div class="opts">${opt('copayApplies', true, 'Yes, or not sure')}${opt('copayApplies', false, 'No')}</div></fieldset>` : ''}
     ${err()}<div class="foot"><button class="cta" data-act="answer">Show my answer</button></div></div>`;
@@ -146,11 +159,13 @@ const views = {
 
   result: () => {
     const p = s.policy, e = estimate(p, s);
-    return `<div class="body"><div class="summary">${back('details')}<div aria-live="polite" style="display:grid;gap:6px"><h1 id="verdict"></h1><p id="why"></p></div>
+    const inpatient = !['cataract', 'maternity'].includes(s.treatment) && !['waiting', 'unknown'].includes(e.state);
+    return `<div class="body"><div class="summary">${back(s.treatment === 'maternity' ? 'home' : 'details')}<div aria-live="polite" style="display:grid;gap:6px"><h1 id="verdict"></h1><p id="why"></p></div>
     ${e.state === 'unknown' ? '' : `<div class="bill" id="bill"></div>
-    <div><div class="row"><label for="quote">Hospital quote</label><b id="quote-out"></b></div><input type="range" id="quote" min="10000" max="${Math.max(120000, s.quote)}" step="1000" value="${s.quote}"></div><div class="foot"><button class="cta" data-go="share">Explain it to my family</button></div>`}</div>
+    <div><div class="row"><label for="quote">Hospital quote</label><b id="quote-out"></b></div><input type="range" id="quote" min="10000" max="${Math.max(120000, Math.min(1000000, s.quote * 2))}" step="1000" value="${s.quote}"></div>
+    ${inpatient ? `<div><div class="row"><label for="rent">Room rent a day</label><b id="rent-out"></b></div><input type="range" id="rent" min="1000" max="20000" step="500" value="${s.rent}"><div class="row"><label for="nights">Nights in hospital</label><b id="nights-out"></b></div><input type="range" id="nights" min="1" max="10" value="${s.nights}"><p class="soft" id="room-say"></p></div>` : ''}<div class="foot"><button class="cta" data-go="share">Explain it to my family</button></div>`}</div>
     <div class="evidence"><h2>The proof in your policy</h2><div id="proofs" style="display:grid;gap:14px"></div>
-    <h2>Ask before you book</h2><ul id="asks"></ul>
+    <h2>Ask before you book</h2><ul id="asks"></ul><div id="compare"></div>
     <p class="soft">This is an estimate from the policy wording. Your insurer makes the final decision. In an emergency, get treatment first.${p.source ? ` <a href="${esc(p.source)}" target="_blank" rel="noopener">Open the full policy</a>` : ''}</p>
     </div></div>`;
   },
@@ -168,7 +183,7 @@ function show(screen) {
   s.screen = screen; stop(); app.className = screen;
   app.innerHTML = views[screen]();
   scrollTo(0, 0);
-  if (screen === 'result') paint(true);
+  if (screen === 'result') { paint(true); compare(); }
   if (screen === 'share') loadNote();
   const h = app.querySelector('h1');
   if (h && screen !== 'home') { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); }
@@ -177,38 +192,74 @@ function fail(e) { s.error = e.message || String(e); const el = app.querySelecto
 
 function paint(first) {
   const p = s.policy, e = estimate(p, s), $ = (id) => document.getElementById(id);
+  const name = TREATMENTS[s.treatment][1], wait = p.waits[s.treatment];
+  const copay = e.pct ? `, then takes off a ${e.pct}% co-pay` : '';
   const [verdict, why] = {
-    waiting: ['Not covered yet', `This policy makes you wait ${p.wait?.months} months before it pays for cataract surgery.`],
-    unknown: ['We can’t tell from this document', 'We couldn’t find a clear cataract limit for this sum insured. Ask your insurer before you book.'],
-    limited: ['Covered, up to a limit', `The policy allows up to ${inr(e.cap)} for one eye${e.pct ? `, then takes off a ${e.pct}% co-pay` : ''}.`],
-    covered: [e.pct ? 'Covered, with a co-pay' : 'Likely covered', e.pct ? `The quote is within the cataract limit. You pay a ${e.pct}% share.` : 'The quote is within the policy’s cataract limit.'],
+    excluded: ['Not covered', 'This policy lists delivery and maternity costs as an exclusion.'],
+    waiting: ['Not covered yet', `This policy makes you wait ${wait?.months} months before it pays for ${name}.`],
+    unknown: ['We can’t tell from this document', `We couldn’t find a clear answer for ${name}. Ask your insurer before you book.`],
+    limited: e.room?.cut ? ['Your room cuts the claim', `The policy allows ${inr(e.room.cap)} a day for the room. Above that, ${p.room.proportionate ? 'it can cut the rest of the bill in the same proportion' : 'you pay the difference'}${copay}.`]
+      : ['Covered, up to a limit', `The policy allows up to ${inr(e.cap)} for ${s.treatment === 'cataract' ? 'one eye' : 'this surgery'}${copay}.`],
+    covered: [e.pct ? 'Covered, with a co-pay' : 'Likely covered', e.pct ? `The quote is within the policy’s limits. You pay a ${e.pct}% share.` : 'The quote is within the policy’s limits.'],
   }[e.state];
   $('verdict').textContent = verdict;
-  $('why').textContent = why + (p.wait || e.state === 'unknown' ? '' : ' We couldn’t find a waiting period in this document, so confirm that first.');
+  $('why').textContent = why + (wait || ['unknown', 'excluded'].includes(e.state) ? '' : ' We couldn’t find a waiting period in this document, so confirm that first.');
+  if ($('rent')) {
+    $('rent-out').textContent = inr(s.rent); $('nights-out').textContent = s.nights;
+    $('room-say').textContent = e.room.cap === null ? 'We couldn’t find a rupee room limit for this sum insured. It may be a room type instead, such as a single A/C room. A costlier room could raise your share, so ask your insurer.'
+      : e.room.cut ? `This room could cost you ${inr(e.room.cut)} of the claim. Medicines, and sometimes implants, are exempt, so the real cut may be smaller.` : `Within the ${inr(e.room.cap)} a day limit. Set these to match your quote.`;
+  }
   if (e.state !== 'unknown') {
     const top = Math.max(66, Math.min(161, Math.round((227 * e.pays) / s.quote)));
     if (first) $('bill').innerHTML = `${e.pays ? `<div class="pays" style="clip-path:${DOWN}"><span>Policy pays about</span><span class="amt"></span></div>` : ''}<div class="you" style="clip-path:${UP}"><span>You pay about</span><span class="amt"></span></div>`;
-    const pays = document.querySelector('.pays'), you = document.querySelector('.you');
+    const pays = document.querySelector('#bill .pays'), you = document.querySelector('#bill .you');
     if (pays) { pays.style.height = top + 'px'; pays.lastChild.textContent = inr(e.pays); }
     you.style.height = (e.pays ? 227 - top : 150) + 'px'; you.lastChild.textContent = inr(e.you);
     $('quote-out').textContent = inr(s.quote);
   }
-  const card = (title, proof, say) => `<div class="proof"><div class="row"><b>${title}</b><span class="soft">Page ${proof.page}</span></div><div class="crop"><img src="${proof.img}" style="aspect-ratio:${proof.ratio}" alt="${title}, as printed on page ${proof.page}">${proof.marks.map((m) => `<i style="left:${m[0]}%;top:${m[1]}%;width:${m[2]}%;height:${m[3]}%"></i>`).join('')}</div><div>${say}</div></div>`;
-  const cards = [];
-  const rule = e.rule || (p.bands.find((b) => b.sum === s.sum) ?? p.rule);
-  if (rule) cards.push(card('Cataract limit', rule.proof, `The policy says: “${esc(rule.text)}”.`));
-  if (p.copay.proof) cards.push(card('Co-payment', p.copay.proof, e.copay ? `You pay ${p.copay.pct}% of the allowed amount. Here that’s <span id="cp">${inr(e.copay)}</span>.` : p.copay.who === 'some' && !s.copayApplies ? `${p.copay.pct}% for some people. You said it doesn’t apply here.` : `You pay ${p.copay.pct}% of the allowed amount.`));
-  if (p.wait) cards[e.state === 'waiting' ? 'unshift' : 'push'](card('Waiting period', p.wait.proof, s.waited ? `Cataract has a ${p.wait.months}-month wait. This policy is past it.` : `Cataract is only covered after ${p.wait.months} months without a break.`));
-  if (first) $('proofs').innerHTML = cards.join('') || '<p>No clear clauses found.</p>';
+  const pic = (title, f) => `<div class="crop"><img src="${f.img}" style="aspect-ratio:${f.ratio}" alt="${title}, as printed on page ${f.page}">${f.marks.map((m) => `<i style="left:${m[0]}%;top:${m[1]}%;width:${m[2]}%;height:${m[3]}%"></i>`).join('')}</div>`;
+  const card = (title, proofs, say) => `<div class="proof"><div class="row"><b>${title}</b><span class="soft">Page ${[...new Set(proofs.map((f) => f.page))].join(' and ')}</span></div>${proofs.map((f) => pic(title, f)).join('')}<div>${say}</div></div>`;
+  const cards = [], table = p.limits[s.treatment], limit = table && capFor(table, s.sum), room = $('rent') && p.room && capFor(p.room, s.sum);
+  if (e.state === 'excluded') cards.push(card('Exclusion', p.maternity.proofs, 'Delivery costs, including caesarean, are on the list of things this policy doesn’t pay for.'));
+  else {
+    if (limit) cards.push(card('Treatment limit', limit.rule.proofs, `The policy says: “${esc(limit.rule.text)}”.`));
+    if (room) cards.push(card('Room rent limit', room.rule.proofs, `That’s ${inr(room.cap)} a day for your sum insured.`));
+    if (p.copay.proofs && e.state !== 'unknown') cards.push(card('Co-payment', p.copay.proofs, e.copay ? `You pay ${p.copay.pct}% of the allowed amount. Here that’s <span id="cp">${inr(e.copay)}</span>.` : p.copay.who === 'some' && !s.copayApplies ? `${p.copay.pct}% for some people. You said it doesn’t apply here.` : `You pay ${p.copay.pct}% of the allowed amount.`));
+    if (wait) cards[e.state === 'waiting' ? 'unshift' : 'push'](card('Waiting period', wait.proofs, s.waited ? `There’s a ${wait.months}-month wait. This policy is past it.` : `Only covered after ${wait.months} months without a break.`));
+  }
+  if (first) $('proofs').innerHTML = cards.join('') || '<p>We found no clear clause to show you.</p>';
   else if ($('cp')) $('cp').textContent = inr(e.copay);
-  const asks = e.state === 'waiting' ? ['What is the exact date cataract cover starts?', `Does time on an earlier policy count towards the ${p.wait.months} months?`] : ['Will you request cashless pre-authorisation?', 'Which items in the quote will the policy not pay for?', 'How much of the sum insured is left this year?'];
-  if (!p.wait) asks.push('Is there a waiting period for cataract? We couldn’t find one in this document.');
-  if (!['everyone', 'some'].includes(p.copay.who)) asks.push('Is there a co-payment? We couldn’t confirm one in this document.');
-  asks.push('Was the cataract diagnosed before the policy began? A longer wait may apply.');
+  const asks = {
+    excluded: ['Can I add maternity cover, and how long is its waiting period?', 'Is the newborn covered from birth?'],
+    waiting: ['What is the exact date this cover starts?', `Does time on an earlier policy count towards the ${wait?.months} months?`],
+  }[e.state] ?? ['Will you request cashless pre-authorisation?', 'Which items in the quote, such as gloves and masks, will the policy not pay for?', 'How much of the sum insured is left this year?'];
+  if (e.state !== 'excluded') {
+    if ($('rent') && !limit) asks.push(`Is there a separate limit for ${name}? We didn’t find one.`);
+    if (!wait) asks.push(`Is there a waiting period for ${name}? We couldn’t find one in this document.`);
+    if (!['everyone', 'some'].includes(p.copay.who)) asks.push('Is there a co-payment? We couldn’t confirm one in this document.');
+    asks.push('Was the condition diagnosed before the policy began? A longer wait may apply.');
+  }
   $('asks').innerHTML = asks.map((a) => `<li>${a}</li>`).join('');
 }
 
-const note = () => { const e = estimate(s.policy, s); return { lang: s.lang, covered: e.state !== 'waiting', quote: s.quote, pays: e.pays, months: s.policy.wait?.months ?? 0 }; };
+let others;
+async function compare() {
+  const box = document.getElementById('compare');
+  try { others ??= await fetch('/samples/compare.json').then((r) => { if (!r.ok) throw 0; return r.json(); }); } catch { return; }
+  if (box.isConnected) paintCompare();
+}
+function paintCompare() {
+  const box = document.getElementById('compare');
+  if (!others || !box) return;
+  const sum = s.sum ?? 500000, birth = s.treatment === 'maternity';
+  const rows = Object.values(others).map((p) => {
+    const e = estimate(p, { ...s, sum, waited: true }), wait = p.waits[s.treatment];
+    return `<tr><th scope="row">${esc(p.name)}</th><td>${e.state === 'unknown' ? 'Can’t tell' : inr(e.you)}${e.state === 'excluded' ? '<small>Not covered</small>' : e.room?.cap === null ? '<small>Room limit not included</small>' : p.copay.who === 'some' && !s.copayApplies && e.pays ? '<small>More if you joined older</small>' : ''}</td>${birth ? '' : `<td>${wait ? wait.months + ' months' : 'Not found'}</td>`}</tr>`;
+  });
+  box.innerHTML = `<table><caption><h2>The same quote under other policies</h2><span class="soft">${birth ? '' : `With ₹${sum / 100000} lakh cover${s.treatment === 'cataract' ? '' : ` and a ${inr(s.rent)}-a-day room for ${s.nights} night${s.nights > 1 ? 's' : ''}`}${s.copayApplies ? ', joining at the age where a co-pay starts' : ''}, once the wait is over. `}This isn’t advice on which to buy.</span></caption><thead><tr><th scope="col">Policy</th><th scope="col">You’d pay</th>${birth ? '' : '<th scope="col">Wait</th>'}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+}
+
+const note = () => { const e = estimate(s.policy, s); return { lang: s.lang, treatment: s.treatment, state: e.state === 'limited' ? 'covered' : e.state, quote: s.quote, pays: e.pays, months: s.policy.waits[s.treatment]?.months ?? 0 }; };
 async function loadNote() {
   const mine = ++run;
   try { const { text } = await api('text', note()); if (mine === run && s.screen === 'share') document.getElementById('msg').textContent = s.message = text; } catch (e) { if (mine === run) fail(e); }
@@ -252,31 +303,33 @@ const acts = {
     show('read');
     const slow = setTimeout(() => { const el = document.getElementById('status'); if (el) el.textContent = 'Checking each clause. This can take half a minute.'; }, 9000);
     try {
-      const asked = text === EXAMPLE ? Promise.resolve({ treatment: 'cataract', quote_rupees: 60000 }) : api('ask', { text });
+      const asked = EXAMPLES[text] ? Promise.resolve(EXAMPLES[text]) : api('ask', { text });
       const form = new FormData(); if (source instanceof File) form.append('file', source);
       const reading = source instanceof File ? api('policy', form) : fetch(`/samples/${source}.json`).then((r) => { if (!r.ok) throw new Error('The sample didn’t load. Try again.'); return r.json(); });
       const [ask, policy] = await Promise.all([asked, reading]);
       if (mine !== run) return;
-      if (ask.treatment === 'other') throw new Error('We can only check cataract surgery for now.');
+      if (ask.treatment === 'other') throw new Error('We can check cataract, knee replacement, hernia, gallbladder and delivery for now.');
       if (ask.treatment === 'unclear') throw new Error('Tell us the treatment, for example “cataract surgery, quoted ₹60,000”.');
       if (ask.quote_rupees && (ask.quote_rupees < 1000 || ask.quote_rupees > 1000000)) throw new Error('Enter a quote between ₹1,000 and ₹10,00,000.');
-      Object.assign(s, { policy, quote: ask.quote_rupees, sum: null, waited: null, copayApplies: null }); voices = {};
+      Object.assign(s, { policy, treatment: ask.treatment, rent: null, nights: 2, quote: ask.quote_rupees, sum: null, waited: null, copayApplies: null }); voices = {};
       for (const t of still.matches ? [] : policy.thumbs) {
         const page = document.getElementById('page'); if (!page || mine !== run) return;
         const next = page.cloneNode(); next.innerHTML = `<img src="${t.img}" alt=""><div class="scan"></div>`; page.replaceWith(next);
         document.getElementById('status').textContent = `Found a clause on page ${t.page}`;
         await new Promise((r) => setTimeout(r, 1000));
       }
-      if (mine === run) show('details');
+      if (mine === run) show(s.treatment === 'maternity' && s.quote ? 'result' : 'details');
     } catch (e) { if (mine === run) { show('home'); fail(e); } } finally { clearTimeout(slow); }
   },
   answer() {
     s.error = '';
     const q = document.getElementById('quote-in');
     if (q) { const n = Number(q.value.replace(/[^\d]/g, '')); if (n < 1000 || n > 1000000) return fail('Enter a quote between ₹1,000 and ₹10,00,000.'); s.quote = n; }
-    if (s.policy.wait && s.waited === null) return fail('Choose how long the policy has been running.');
+    if (s.treatment === 'maternity') return show('result');
+    if (s.policy.waits[s.treatment] && s.waited === null) return fail('Choose how long the policy has been running.');
     if (!s.sum) return fail('Choose the sum insured.');
     if (s.policy.copay.who === 'some' && s.copayApplies === null) return fail('Tell us whether the co-pay applies.');
+    s.rent = (s.policy.room && capFor(s.policy.room, s.sum)?.cap) || 5000;
     show('result');
   },
   async play(btn) {
@@ -310,6 +363,7 @@ const acts = {
 app.addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.go) { s.error = ''; run++; show(b.dataset.go); }
+  else if (b.dataset.example) { s.text = TREATMENTS[b.dataset.example][2]; document.getElementById('ask').value = s.text; }
   else if (b.dataset.act) acts[b.dataset.act](b);
   else if (b.dataset.set) {
     s[b.dataset.set] = JSON.parse(b.dataset.val); s.error = '';
@@ -321,7 +375,7 @@ app.addEventListener('click', (ev) => {
 });
 app.addEventListener('input', (ev) => {
   if (ev.target.id === 'ask') s.text = ev.target.value;
-  if (ev.target.id === 'quote') { s.quote = Number(ev.target.value); paint(false); }
+  if (['quote', 'rent', 'nights'].includes(ev.target.id)) { s[ev.target.id] = Number(ev.target.value); paint(false); paintCompare(); }
 });
 app.addEventListener('change', (ev) => {
   if (ev.target.id !== 'file' || !ev.target.files[0]) return;

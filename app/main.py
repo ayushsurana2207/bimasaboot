@@ -89,21 +89,31 @@ def hear(request: Request, file: UploadFile = File()):
 
 class Note(BaseModel):
     lang: Literal["hi-IN", "ta-IN", "en-IN"]
-    covered: bool
+    treatment: Literal["cataract", "knee", "hernia", "gallbladder", "maternity"]
+    state: Literal["covered", "waiting", "excluded"]
     quote: int = Field(ge=1000, le=1_000_000)
     pays: int = Field(ge=0, le=1_000_000)
     months: int = Field(ge=0, le=120)
 
 
 # Fixed wording: Mayura turned "about ₹38,000" into "up to ₹38,000" in Tamil, so amounts never go through translation.
-COVERED = {
-    "en-IN": "The hospital quoted {q} for the cataract surgery. The policy may pay about {p}. We may need to pay about {y}. Ask the hospital to get pre-authorisation first.",
-    "hi-IN": "मोतियाबिंद के ऑपरेशन के लिए अस्पताल ने {q} बताए हैं। पॉलिसी से लगभग {p} मिल सकते हैं। हमें लगभग {y} देने पड़ सकते हैं। पहले अस्पताल से प्री-ऑथराइज़ेशन करवा लें।",
-    "ta-IN": "கண்புரை அறுவை சிகிச்சைக்கு மருத்துவமனை {q} கேட்டுள்ளது. பாலிசி சுமார் {p} தரலாம். நாம் சுமார் {y} செலுத்த வேண்டியிருக்கலாம். முதலில் மருத்துவமனை மூலம் முன் அனுமதி பெறுங்கள்."}
-WAITING = {
-    "en-IN": "The policy does not cover cataract surgery yet. It must run for {m} months first. For now we may need to pay the full {q}. Ask the insurer for the exact date cover starts.",
-    "hi-IN": "पॉलिसी में मोतियाबिंद का ऑपरेशन अभी कवर नहीं है। इसके लिए पॉलिसी के {m} महीने पूरे होने चाहिए। अभी पूरे {q} हमें देने पड़ सकते हैं। कवर शुरू होने की सही तारीख बीमा कंपनी से पूछ लें।",
-    "ta-IN": "இந்த பாலிசியில் கண்புரை அறுவை சிகிச்சைக்கு இப்போது காப்பீடு இல்லை. முதலில் {m} மாதங்கள் முடிய வேண்டும். இப்போது முழு {q} நாமே செலுத்த வேண்டியிருக்கலாம். சரியான தேதியை காப்பீட்டு நிறுவனத்திடம் கேளுங்கள்."}
+TREATMENT = {
+    "en-IN": {"cataract": "the cataract surgery", "knee": "the knee replacement", "hernia": "the hernia surgery", "gallbladder": "the gallbladder surgery", "maternity": "the delivery"},
+    "hi-IN": {"cataract": "मोतियाबिंद के ऑपरेशन", "knee": "घुटना बदलने के ऑपरेशन", "hernia": "हर्निया के ऑपरेशन", "gallbladder": "पित्त की थैली के ऑपरेशन", "maternity": "डिलीवरी"},
+    "ta-IN": {"cataract": "கண்புரை அறுவை சிகிச்சைக்கு", "knee": "முழங்கால் மூட்டு மாற்று அறுவை சிகிச்சைக்கு", "hernia": "குடலிறக்க அறுவை சிகிச்சைக்கு", "gallbladder": "பித்தப்பை அறுவை சிகிச்சைக்கு", "maternity": "பிரசவத்திற்கு"}}
+WORDS = {
+    "covered": {
+        "en-IN": "The hospital quoted {q} for {t}. The policy may pay about {p}. We may need to pay about {y}. Ask the hospital to get pre-authorisation first.",
+        "hi-IN": "{t} के लिए अस्पताल ने {q} बताए हैं। पॉलिसी से लगभग {p} मिल सकते हैं। हमें लगभग {y} देने पड़ सकते हैं। पहले अस्पताल से प्री-ऑथराइज़ेशन करवा लें।",
+        "ta-IN": "{t} மருத்துவமனை {q} கேட்டுள்ளது. பாலிசி சுமார் {p} தரலாம். நாம் சுமார் {y} செலுத்த வேண்டியிருக்கலாம். முதலில் மருத்துவமனை மூலம் முன் அனுமதி பெறுங்கள்."},
+    "waiting": {
+        "en-IN": "The policy does not cover {t} yet. It must run for {m} months first. For now we may need to pay the full {q}. Ask the insurer for the exact date cover starts.",
+        "hi-IN": "पॉलिसी में {t} का खर्च अभी कवर नहीं है। इसके लिए पॉलिसी के {m} महीने पूरे होने चाहिए। अभी पूरे {q} हमें देने पड़ सकते हैं। कवर शुरू होने की सही तारीख बीमा कंपनी से पूछ लें।",
+        "ta-IN": "இந்த பாலிசியில் {t} இப்போது காப்பீடு இல்லை. முதலில் {m} மாதங்கள் முடிய வேண்டும். இப்போது முழு {q} நாமே செலுத்த வேண்டியிருக்கலாம். சரியான தேதியை காப்பீட்டு நிறுவனத்திடம் கேளுங்கள்."},
+    "excluded": {
+        "en-IN": "The policy does not cover {t}. We may need to pay the full {q}. Ask the insurer to confirm before the hospital booking.",
+        "hi-IN": "पॉलिसी में {t} का खर्च कवर नहीं है। पूरे {q} हमें देने पड़ सकते हैं। अस्पताल बुक करने से पहले बीमा कंपनी से पक्का कर लें।",
+        "ta-IN": "இந்த பாலிசியில் {t} காப்பீடு இல்லை. முழு {q} நாமே செலுத்த வேண்டியிருக்கலாம். மருத்துவமனையில் பதிவு செய்வதற்கு முன் காப்பீட்டு நிறுவனத்திடம் உறுதி செய்யுங்கள்."}}
 
 
 def inr(n):
@@ -114,8 +124,7 @@ def inr(n):
 
 
 def note_text(n):
-    form = (COVERED if n.covered else WAITING)[n.lang]
-    return form.format(q=inr(n.quote), p=inr(n.pays), y=inr(n.quote - n.pays), m=n.months)
+    return WORDS[n.state][n.lang].format(t=TREATMENT[n.lang][n.treatment], q=inr(n.quote), p=inr(n.pays), y=inr(n.quote - n.pays), m=n.months)
 
 
 def numbers(text):

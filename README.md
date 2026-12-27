@@ -4,27 +4,39 @@
 
 **[Try it live](https://bimasaboot.onrender.com)**: pick a sample policy, no upload or login needed. The first visit can take a minute while the free server wakes up.
 
+It checks cataract surgery, knee replacement, hernia surgery, gallbladder surgery and delivery.
+
+**[Try it live](https://bimasaboot.onrender.com)**: pick a sample policy, no upload or login needed. The first visit can take a minute while the free server wakes up.
+
 It works for cataract surgery today.
 
-## The same surgery, three real policies
+## What it found in three real policies
 
-One eye, a ₹60,000 quote, ₹5 lakh sum insured, past the waiting period:
+**A nicer room can cost you ten times more.** Take a ₹2,50,000 knee replacement with ₹5 lakh cover under Aditya Birla's Arogya Sanjeevani policy, for two nights, after the waiting period:
 
-| Policy | Cataract limit | Co-pay | Policy pays | You pay |
+| Room | Policy pays | You pay |
+|---|---|---|
+| ₹5,000 a day | ₹2,37,500 | ₹12,500 |
+| ₹10,000 a day | ₹1,18,750 | ₹1,31,250 |
+
+The policy allows ₹5,000 a day for the room. Above that, it cuts the rest of the bill in the same proportion. Medicines are exempt, so the real cut may be smaller.
+
+**The wait for the same knee replacement is 24, 36 or 48 months,** depending on the policy:
+
+| Policy | Cataract limit | Knee wait | Co-pay | Delivery |
 |---|---|---|---|---|
-| Arogya Sanjeevani, Aditya Birla | ₹40,000 | 5% | ₹38,000 | ₹22,000 |
-| Arogya Sanjeevani, SBI General | ₹40,000 | 5% | ₹38,000 | ₹22,000 |
-| Family Health Optima, Star Health | ₹40,000 | none if you joined before 61 | ₹40,000 | ₹20,000 |
-| Family Health Optima, Star Health | ₹40,000 | 20% if you joined at 61 or older | ₹32,000 | ₹28,000 |
+| Arogya Sanjeevani, Aditya Birla | ₹40,000 | 36 months | 5% | Not covered |
+| Arogya Sanjeevani, SBI General | ₹40,000 | 48 months | 5% | Not covered |
+| Family Health Optima, Star Health | ₹40,000 | 24 months | 20% if you joined at 61 or older | Not covered |
 
-The clauses come from the insurers' published policy wordings. The surgery and quote are an example. Policies change, so check the current wording.
+The clauses come from the insurers' published wordings, with ₹5 lakh cover. The surgery, quote and room are examples. Policies change, so check the current wording.
 
 ## How it uses Sarvam AI
 
 | Product | Job |
 |---|---|
-| Document AI (Extract) | Reads limits, co-pays and waiting periods, with the position and confidence of each |
-| Prism | Decides who a co-pay applies to, and reads waiting lists that run across two pages |
+| Document AI (Extract) | Reads treatment limits, room rent limits and co-pays, with the position and confidence of each |
+| Prism | Decides who a co-pay applies to, and matches each treatment to its waiting-period list, even across pages |
 | Sarvam 105B | Understands the question in any mix of languages |
 | Saaras v4 | Turns speech into text, and listens back to each voice note |
 | Bulbul v4 Flash | Speaks the voice note |
@@ -33,6 +45,7 @@ The clauses come from the insurers' published policy wordings. The surgery and q
 
 - Rupee sums are ordinary, tested code. No AI output is used as a total.
 - A value is used only if it scores at least 80% confidence and has a position on the page.
+- In tables, the app checks the printed lines, so a limit can't be matched to the wrong row.
 - If something isn't found, the app says so and gives you the question to ask your insurer.
 - Each voice note is transcribed again and is only played if every amount matches.
 

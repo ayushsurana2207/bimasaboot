@@ -26,11 +26,11 @@ def test_rupees():
 
 def test_copay_context_keeps_whole_clause():
     clause = "This policy is subject to co-payment of 20% of each and every claim amount for insured persons whose age at the time of entry is 61 years and above."
-    assert clause in policy.copay_context(["x " * 400, clause, "y " * 400])
+    assert clause in policy.nearby(["x " * 400, clause, "y " * 400], "co-?pay")
 
 
 def test_note_amounts_and_grouping():
-    n = main.Note(lang="ta-IN", covered=True, quote=160000, pays=38000, months=24)
+    n = main.Note(lang="ta-IN", treatment="knee", state="covered", quote=160000, pays=38000, months=24)
     assert main.numbers(main.note_text(n)) == {160000, 38000, 122000}
     assert main.inr(160000) == "₹1,60,000" and main.inr(500) == "₹500" and main.inr(12345678) == "₹1,23,45,678"
 
@@ -55,8 +55,35 @@ def test_rate_limit(monkeypatch):
 def test_waiting_list_split_across_pages():
     pages = ["Definitions", "excluded until the expiry of 24/48 months of continuous coverage. i. 24 Months waiting period 1. Benign ENT disorders",
              "8. Benign prostate hypertrophy 9. Cataract and age-related eye ailments", "Contact us"]
-    assert policy.pick_pages(pages) == [1, 2]
+    assert policy.wait_pages(pages) == [1, 2]
 
 
 def test_value_without_a_position_is_not_used():
     assert policy.prove(None, [0], {"confidence": 1, "sources": [{"page_num": 1}]}, "Rs.40,000/-") is None
+
+
+def test_every_note_fills_in():
+    for lang in main.TREATMENT:
+        for t in main.TREATMENT[lang]:
+            for state in main.WORDS:
+                assert "{" not in main.note_text(main.Note(lang=lang, treatment=t, state=state, quote=60000, pays=0, months=24))
+
+
+@pytest.mark.parametrize("text,excluded", [
+    ("18. Maternity Expenses (Code - Excl18): i. Medical treatment expenses traceable to childbirth", True),
+    ("18. Maternity (Excl18) traceable to childbirth. Note: Except to the extent covered under Coverage 2", False),
+    ("Maternity cover: we will pay delivery expenses traceable to childbirth", False)])
+def test_maternity_is_only_ever_excluded_or_unknown(text, excluded):
+    doc = policy.pymupdf.open()
+    doc.new_page().insert_textbox((40, 40, 560, 300), text)
+    found = policy.maternity(doc, [text])
+    assert (found or {}).get("status") == ("excluded" if excluded else None)
+
+
+def test_a_printed_line_separates_table_cells():
+    page = policy.pymupdf.open().new_page()
+    page.draw_line((200, 130), (300, 130))
+    R = policy.pymupdf.Rect
+    value = R(220, 105, 280, 115)
+    assert policy.same_cell(page, R(50, 115, 90, 125), value)
+    assert not policy.same_cell(page, R(50, 140, 90, 150), value)
