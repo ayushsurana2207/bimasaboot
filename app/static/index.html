@@ -189,7 +189,7 @@ const views = {
       : [`${name}: not mentioned by name`, 'That doesn’t mean it’s covered or excluded. Many policies cover illnesses without listing them. Ask your insurer.'];
     const SAY = { excluded: 'From the policy’s standard exclusions.', mention: 'The policy also mentions it here.' };
     const cards = [...(f.wait ? [card('Waiting period', f.wait.proofs, `Only covered after ${f.wait.months} months without a break.`)] : []), ...f.clauses.map((c) => card({ excluded: 'Exclusion', mention: 'Mention' }[c.kind], c.proofs, SAY[c.kind]))];
-    const asks = [`Is ${esc(f.condition)} covered for this patient today?`, 'Is there a limit on what you’ll pay for it?', 'Will you request cashless pre-authorisation?', 'Was the condition diagnosed before the policy began? A longer wait may apply.'];
+    const asks = [`Does the policy cover ${esc(f.condition)} for this patient today?`, 'Is there a limit on what you’ll pay for it?', 'Will you request cashless pre-authorisation?', 'Was the condition diagnosed before the policy began? A longer wait may apply.'];
     if (!f.wait) asks.unshift('Does a waiting period apply? New policies usually don’t cover illness in the first 30 days.');
     return `<div class="body"><div class="summary">${back('home')}${from()}<h1>${esc(head)}</h1><p>${why}</p><p class="soft">We give rupee estimates for five treatments so far, so there isn’t one here${f.quote ? ` for your ${inr(f.quote)} quote` : ''}. In an emergency, get treatment first.</p><h2>Ask before you book</h2><ul>${asks.map((a) => `<li>${a}</li>`).join('')}</ul></div>
     <div class="evidence"><h2>What the policy says</h2>${cards.length ? `<p class="soft">Tap a clause to enlarge it.</p>${cards.join('')}` : `<p>We searched all ${f.pages} pages for ${esc(f.condition)} and its medical names, and found no match.</p>`}</div></div>`;
@@ -318,7 +318,7 @@ function paintCompare() {
   const sum = s.sum ?? 500000, birth = s.treatment === 'maternity';
   const rows = Object.values(others).map((p) => {
     const e = estimate(p, { ...s, sum, waited: true }), wait = p.waits[s.treatment];
-    return `<tr><th scope="row">${esc(p.name)}</th><td>${e.state === 'unknown' ? 'Can’t tell' : inr(e.you)}${e.state === 'excluded' ? '<small>Not covered</small>' : e.room?.cap === null ? '<small>Room limit not included</small>' : p.copay.who === 'some' && !s.copayApplies && e.pays ? '<small>More if you joined older</small>' : ''}</td>${birth ? '' : `<td>${wait ? wait.months + ' months' : 'Not found'}</td>`}</tr>`;
+    return `<tr><th scope="row">${esc(p.name)}</th><td>${e.state === 'unknown' ? 'Can’t tell' : (e.room?.cap === null ? 'From ' : '') + inr(e.you)}${e.state === 'excluded' ? '<small>Not covered</small>' : ''}${e.room?.cap === null ? '<small>Room limit not included</small>' : ''}${p.copay.who === 'some' && !s.copayApplies && e.pays ? '<small>More if you joined older</small>' : ''}</td>${birth ? '' : `<td>${wait ? wait.months + ' months' : 'Not found'}</td>`}</tr>`;
   });
   box.innerHTML = `<table><caption><h2>The same quote under other policies</h2><span class="soft">${birth ? '' : `With ₹${sum / 100000} lakh cover${s.treatment === 'cataract' ? '' : ` and a ${inr(s.rent)}-a-day room for ${s.nights} night${s.nights > 1 ? 's' : ''}`}${s.copayApplies ? ', joining at the age where a co-pay starts' : ''}, once the wait is over. `}This isn’t advice on which to buy.</span></caption><thead><tr><th scope="col">Policy</th><th scope="col">You’d pay</th>${birth ? '' : '<th scope="col">Wait</th>'}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }

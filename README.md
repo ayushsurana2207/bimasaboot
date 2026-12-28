@@ -2,6 +2,8 @@
 
 **Know what you'll pay before the hospital bill.** Upload an Indian health insurance policy, say what the hospital quoted, and see what the policy pays, what you pay, and the exact words on the page that prove it. Then send it to your family as a voice note in Hindi, Tamil or English.
 
+<img src="docs/rooms.png" width="300" alt="A knee replacement quote of 2,50,000 rupees. With a 10,000 rupee room, the policy pays about 1,18,750 and you pay about 1,31,250.">
+
 **[Try it live](https://bimasaboot.onrender.com)**: upload your own policy, or open an example without uploading anything. The first visit can take a minute while the free server wakes up.
 
 It estimates rupees for cataract surgery, knee replacement, hernia surgery, gallbladder surgery and delivery. For any other condition, such as kidney stones or LASIK, it shows the waiting period, exclusion or mention printed in the policy, with the page.
