@@ -123,3 +123,8 @@ def test_an_exception_in_a_waiting_list_is_not_a_wait(monkeypatch):
     monkeypatch.setattr(policy, "waits", lambda *a: {})
     out = policy.condition(doc.tobytes(), "uterine cancer", [])
     assert out["wait"] is None and [c["kind"] for c in out["clauses"]] == ["mention"]
+
+
+def test_short_forms_are_spelled_out():
+    assert main.sarvam.spell_out("Papa ko TB hai") == "Papa ko tuberculosis hai"
+    assert main.sarvam.spell_out("subtle") == "subtle"

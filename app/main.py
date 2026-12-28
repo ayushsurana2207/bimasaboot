@@ -101,15 +101,16 @@ def read_policy(request: Request, file: UploadFile = File()):
 
 
 class Ask(BaseModel):
-    text: str = Field(min_length=3, max_length=500)
+    text: str = Field(min_length=2, max_length=500)
 
 
 @app.post("/api/ask")
 def ask(request: Request, body: Ask):
     allow("ask", request)
-    r = sarvam.understand(body.text)
+    text = sarvam.spell_out(body.text)
+    r = sarvam.understand(text)
     if r.get("treatment") in ("other", "unclear"):
-        r["condition"], r["words"] = sarvam.search_words(body.text)
+        r["condition"], r["words"] = sarvam.search_words(text)
         r["treatment"] = "other" if r["condition"] else "unclear"
     return r
 

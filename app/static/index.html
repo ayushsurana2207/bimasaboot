@@ -395,7 +395,7 @@ const acts = {
   },
   check() {
     s.error = '';
-    if (s.text.trim().length < 3) return fail('Tell us the treatment and the hospital’s quote.');
+    if (s.text.trim().length < 2) return fail('Tell us the treatment and the hospital’s quote.');
     if (!s.source) return fail('Upload your policy PDF first. If you don’t have it, try an example below.');
     s.example = false; load();
   },
@@ -444,7 +444,7 @@ app.addEventListener('click', (ev) => {
   else if (b.dataset.zoom) { document.getElementById('zoom-title').textContent = b.dataset.zoom; const pan = document.getElementById('zoom-pic'); pan.innerHTML = `<div class="crop">${b.innerHTML}</div>`; zoom.showModal(); pan.scrollLeft = Math.max(0, (pan.querySelector('i')?.offsetLeft ?? 0) - 24); }
   else if (b.dataset.rent) { s.rent = Number(b.dataset.rent); document.getElementById('rent').value = s.rent; paint(false); paintCompare(); }
   else if (b.dataset.sample) {
-    if (s.exampleTreatment === 'other' && s.egText.trim().length < 3) { const el = document.getElementById('eg-err'); el.textContent = 'Type a condition first.'; el.hidden = false; return document.getElementById('eg-text').focus(); }
+    if (s.exampleTreatment === 'other' && s.egText.trim().length < 2) { const el = document.getElementById('eg-err'); el.textContent = 'Type a condition first.'; el.hidden = false; return document.getElementById('eg-text').focus(); }
     s.error = ''; s.example = true; load(b.dataset.sample);
   }
   else if (b.dataset.start) {

@@ -2,6 +2,7 @@
 import base64
 import json
 import os
+import re
 import time
 
 import httpx
@@ -46,6 +47,14 @@ def choose_all(state, questions, options):
 
 def choose(state, question, options):
     return choose_all(state, {"q": question}, options)["q"]
+
+
+SHORT = {"tb": "tuberculosis", "bp": "high blood pressure", "uti": "urinary tract infection", "copd": "chronic lung disease (COPD)", "ckd": "chronic kidney disease"}
+
+
+def spell_out(text):
+    """On their own, short forms look like random letters to the models."""
+    return re.sub(r"\b(" + "|".join(SHORT) + r")\b", lambda m: SHORT[m[0].lower()], text, flags=re.I)
 
 
 def understand(text):
